@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}سيرفرات البوت — XG ROB RUN{% endblock %}
+{% block content %}
+<div class="sv-head-row">
+  <div>
+    <div class="page-title"><span class="pt-ico">🏠</span> سيرفرات البوت
+      <span class="badge {% if status.ready %}green{% else %}red{% endif %}" style="margin-inline-start:8px">
+        {% if status.ready %}حية · تتحدث تلقائياً{% else %}البوت غير متصل{% endif %}
+      </span>
+    </div>
+    <div class="page-sub">كل سيرفر يدخل عليه البوت أو يطلع منه يظهر هنا فوراً — مع سجل الدخول والخروج</div>
+  </div>
+  <span style="flex:1"></span>
+  <a class="p-btn ghost sm" href="/bot-settings">🤖 اسم وصورة البوت</a>
+  {% if status and status.invite %}
+  <a class="p-btn primary sm" href="{{ status.invite }}" target="_blank" rel="noopener">＋ دعوة البوت لسيرفر</a>
+  {% endif %}
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="sc-val">{{ bot_servers | length }}</div><div class="sc-label">سيرفرات البوت الآن</div></div>
+  <div class="stat-card"><div class="sc-val">{{ total_members }}</div><div class="sc-label">إجمالي الأعضاء</div></div>
+  <div class="stat-card"><div class="sc-val">{{ (status.uptime_seconds // 3600) }}س {{ ((status.uptime_seconds % 3600) // 60) }}د</div><div class="sc-label">مدة التشغيل</div></div>
+  <div class="stat-card"><div class="sc-val">{% if status.ready %}{{ status.latency_ms }}ms{% else %}—{% endif %}</div><div class="sc-label">الاستجابة</div></div>
+</div>
+
+{# ===== سيرفرات البوت الحية ===== #}
+<div class="p-card" style="margin-top:18px">
+  <div class="p-card-head">
+    <div class="p-card-title">🟢 سيرفرات البوت — تحديث حي</div>
+    <span class="p-card-hint">تتحدث تلقائياً كل 20 ثانية · مرتبة بالأحدث دخولاً</span>
+  </div>
+  <div class="p-card-body">
+    {% if bot_servers %}
+    <div class="sv-grid">
+      {% for g in bot_servers %}
+      <div class="sv-card">
+        {% if g.icon %}
+        <img class="sv-ava" src="{{ g.icon }}" alt="{{ g.name }}">
+        {% else %}
+        <span class="sv-letter">{{ g.name[:1] }}</span>
+        {% endif %}
+        <div class="sv-name">{{ g.name }}</div>
+        <div class="sv-meta">👥 {{ g.members }} عضو</div>
+        {% if g.joined_at %}
+        <div class="sv-meta small" dir="ltr">⏱ {{ g.joined_at[5:16].replace('T',' ') }}</div>
+        {% endif %}
+        {% if g.can_manage %}
+        <a class="p-btn primary sm" href="/guild/{{ g.id }}">⚙️ إدارة السيرفر</a>
+        {% else %}
+        <div class="sv-off">دخول بحساب مدير السيرفر للتعديل</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="editor-empty">
+      البوت غير موجود في أي سيرفر حالياً — استخدم زر «دعوة البوت لسيرفر» بالأعلى،
+      وبمجرد دخوله لأي سيرفر سيظهر هنا تلقائياً مع وقت الدخول.
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="two-col" style="margin-top:18px">
+  {# ===== سجل حركة البوت ===== #}
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">📜 سجل حركة البوت — دخول وخروج</div>
+      <span class="p-card-hint">آخر 15 حدث</span>
+    </div>
+    <div class="p-card-body" style="padding:0">
+      {% if bot_events %}
+      <table class="xg-table">
+        <thead><tr><th style="width:90px">الحدث</th><th>السيرفر / التفاصيل</th><th style="width:100px">الوقت</th></tr></thead>
+        <tbody>
+        {% for ev in bot_events %}
+        <tr>
+          <td>
+            {% if ev.action == 'join' %}<span class="badge green">دخول ✅</span>
+            {% elif ev.action == 'leave' %}<span class="badge red">خروج ⛔</span>
+            {% elif ev.action == 'rename' %}<span class="badge blurple">تغيير اسم</span>
+            {% elif ev.action == 'avatar' %}<span class="badge gray">صورة البوت</span>
+            {% else %}<span class="badge gray">{{ ev.action }}</span>{% endif %}
+          </td>
+          <td class="small"><b>{{ ev.name or '—' }}</b>{% if ev.detail %} <span class="muted">— {{ ev.detail[:60] }}</span>{% endif %}</td>
+          <td class="small muted" dir="ltr">{{ ev.created }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="editor-empty">لا توجد أحداث بعد — عندما يدخل البوت أي سيرفر أو يخرج منه سيُسجل هنا بالوقت والتاريخ.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ===== سيرفرات المستخدم الأخرى ===== #}
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">📡 سيرفرات تملك صلاحيتها — البوت غير موجود فيها</div>
+      <span class="p-card-hint">{{ other_guilds | length }} سيرفر</span>
+    </div>
+    <div class="p-card-body" style="padding:12px 14px">
+      {% if other_guilds %}
+      <div class="sv-grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
+        {% for g in other_guilds %}
+        <div class="sv-card">
+          {% if g.icon %}
+          <img class="sv-ava" src="{{ g.icon }}" alt="{{ g.name }}">
+          {% else %}
+          <span class="sv-letter">{{ g.name[:1] }}</span>
+          {% endif %}
+          <div class="sv-name">{{ g.name }}</div>
+          <div class="sv-off">البوت غير موجود</div>
+          <a class="p-btn ghost sm" href="{{ status.invite if status else '#' }}" target="_blank" rel="noopener">دعوة البوت</a>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="editor-empty">
+        ما عندك سيرفرات ثانية خارج البوت — أو أن السيرفرات موجودة حالياً في البوت فوق.
+        السيرفرات التي تدعو البوت إليها ستنتقل تلقائياً لقائمة «سيرفرات البوت».
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="sv-count" style="margin-top:16px;display:flex;align-items:center;gap:8px">
+  🔄 هذه الصفحة تتحدث تلقائياً كل 20 ثانية — دخول أو خروج البوت من أي سيرفر يظهر لحال.
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  /* تحديث تلقائي حي — فقط عندما الصفحة مفتوحة وأمام المستخدم */
+  (function () {
+    setInterval(function () {
+      if (document.visibilityState === "visible") location.reload();
+    }, 20000);
+  })();
+</script>
+{% endblock %}

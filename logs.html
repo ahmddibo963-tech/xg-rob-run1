@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}السجلات — {{ guild.name }}{% endblock %}
+{% block content %}
+{{ m.page_head("السجلات (Logging)", "📋", "16 نوع سجل مستقل — فعّل كل نوع واختر رومه الخاص",
+   m.master_toggle(guild.id, "logs", settings.enabled == "on"),
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← السجلات') }}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/logs" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">🏠 الروم الافتراضي</div>
+      <span class="p-card-hint">أي نوع سجل بدون روم خاص يُرسل هنا</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_select("channel_id", "الروم الافتراضي للسجلات", "", settings.channel_id, channels, "— اختر القناة —") }}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">📝 سجلات الرسائل والأعضاء</div>
+    </div>
+    <div class="p-card-body">
+      {% for ev in log_events if ev.key in ("message_edit", "message_delete", "member_join", "member_leave") %}
+      {{ m.row_select(ev.key ~ "_channel_id", ev.emoji ~ " " ~ ev.name, "", ev.channel.id | string if ev.channel else "", channels, "— الروم الافتراضي —") }}
+      {{ m.row_toggle(ev.key, "تفعيل " ~ ev.name, "", "on" if ev.enabled else "off") }}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head"><div class="p-card-title">🎭 سجلات الرتب والرومات</div></div>
+    <div class="p-card-body">
+      {% for ev in log_events if ev.key in ("role_create", "role_delete", "role_update", "channel_create", "channel_delete", "channel_update") %}
+      {{ m.row_select(ev.key ~ "_channel_id", ev.emoji ~ " " ~ ev.name, "", ev.channel.id | string if ev.channel else "", channels, "— الروم الافتراضي —") }}
+      {{ m.row_toggle(ev.key, "تفعيل " ~ ev.name, "", "on" if ev.enabled else "off") }}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head"><div class="p-card-title">🔨 سجلات الإشراف والصوت</div></div>
+    <div class="p-card-body">
+      {% for ev in log_events if ev.key in ("voice", "ban", "unban", "kick", "nickname", "server") %}
+      {{ m.row_select(ev.key ~ "_channel_id", ev.emoji ~ " " ~ ev.name, "", ev.channel.id | string if ev.channel else "", channels, "— الروم الافتراضي —") }}
+      {{ m.row_toggle(ev.key, "تفعيل " ~ ev.name, "", "on" if ev.enabled else "off") }}
+      {% endfor %}
+    </div>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}الحماية Anti-Nuke — {{ guild.name }}{% endblock %}
+{% block content %}
+{{ m.page_head("الحماية والأمان", "🔰", "حماية شاملة من التخريب: Anti-Nuke + Anti-Raid + حماية رتب VIP",
+   m.master_toggle(guild.id, "protect", settings.enabled == "on"),
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← الحماية') }}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/protection" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">🛡️ Anti-Nuke Protection</div>
+      <span class="p-card-hint">المالك والقائمة البيضاء مستثنون — بقية الإدارة خاضعة للحدود</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_select("protect_log_channel_id", "روم سجل الحماية", "تنبيهات فورية عن أي محاولة تخريب", settings.protect_log_channel_id, channels, "— اختر القناة —") }}
+      {{ m.row_punishment("punishment", "عقاب المخرب تلقائياً", "", settings.punishment) }}
+
+      {{ m.row_toggle("anti_channel_delete", "حماية: حذف الرومات", "", settings.anti_channel_delete) }}
+      {{ m.row_number("channel_delete_limit", "أقصى عدد حذف روم مسموح", "خلال نافذة العد الزمنية", settings.channel_delete_limit, 1, 50) }}
+      {{ m.row_toggle("anti_channel_create", "حماية: إنشاء رومات جماعي", "", settings.anti_channel_create) }}
+      {{ m.row_number("channel_create_limit", "أقصى عدد إنشاء روم مسموح", "", settings.channel_create_limit, 1, 50) }}
+      {{ m.row_toggle("anti_role_delete", "حماية: حذف الرتب", "", settings.anti_role_delete) }}
+      {{ m.row_number("role_delete_limit", "أقصى عدد حذف رتبة مسموح", "", settings.role_delete_limit, 1, 50) }}
+      {{ m.row_toggle("anti_role_create", "حماية: إنشاء رتب جماعي", "", settings.anti_role_create) }}
+      {{ m.row_number("role_create_limit", "أقصى عدد إنشاء رتب مسموح", "", settings.role_create_limit, 1, 50) }}
+      {{ m.row_toggle("anti_ban", "حماية: الحظر الجماعي", "", settings.anti_ban) }}
+      {{ m.row_number("ban_limit", "أقصى عدد حظر مسموح", "", settings.ban_limit, 1, 50) }}
+      {{ m.row_toggle("anti_kick", "حماية: الطرد الجماعي", "", settings.anti_kick) }}
+      {{ m.row_number("kick_limit", "أقصى عدد طرد مسموح", "", settings.kick_limit, 1, 50) }}
+      {{ m.row_toggle("anti_webhook", "حماية: إنشاء Webhooks", "أداة تخريب شائعة — أي Webhook جديد يُحذف", settings.anti_webhook) }}
+      {{ m.row_toggle("anti_bot_add", "حماية: إضافة بوتات غير مصرحة", "", settings.anti_bot_add) }}
+      {{ m.row_toggle("anti_everyone", "حماية: منع @everyone عن غير الإدارة", "", settings.anti_everyone) }}
+      {{ m.row_number("mass_mention_limit", "أقصى عدد منشن في رسالة واحدة", "", settings.mass_mention_limit, 1, 50) }}
+      {{ m.row_number("action_window", "نافذة عد العمليات بالثواني", "الفترة التي تُحسب خلالها العمليات", settings.action_window, 3, 120) }}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head"><div class="p-card-title">🧱 الحماية من الرائد (Anti-Raid)</div>
+      <span class="badge {% if anti_raid_settings.enabled == 'on' %}green{% else %}gray{% endif %}">{% if anti_raid_settings.enabled == 'on' %}مفعّل{% else %}متوقف{% endif %}</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_toggle("raid_enabled", "تفعيل حماية الرائد", "رصد الدخول الجماعي المشتبه وإبلاغ الإدارة", anti_raid_settings.enabled) }}
+      {{ m.row_number("raid_join_limit", "حد الدخول المسموح", "", anti_raid_settings.join_limit, 3, 100) }}
+      {{ m.row_number("raid_window_seconds", "الفترة بالثواني", "", anti_raid_settings.window_seconds, 5, 300) }}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head"><div class="p-card-title">💎 حماية رتب VIP</div>
+      <span class="badge {% if vip_settings.enabled == 'on' %}green{% else %}gray{% endif %}">{% if vip_settings.enabled == 'on' %}مفعّل{% else %}متوقف{% endif %}</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_toggle("vip_enabled", "تفعيل الحماية", "تنبيه فوري عند إزالة رتب VIP من أي عضو", vip_settings.enabled) }}
+      {{ m.row_roles("vip_role_ids", "رتب VIP المحمية", "", vip_settings.role_ids, roles, 4) }}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head"><div class="p-card-title">👥 القائمة البيضاء</div>
+      <span class="p-card-hint">هؤلاء مستثنون من كل قواعد الحماية</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_roles("whitelist_role_ids", "رتب موثوقة", "", settings.whitelist_role_ids, roles, 4) }}
+      {{ m.row_text("whitelist_user_ids", "معرّفات أعضاء موثوقين", "IDs مفصولة بفواصل — أو استخدم أمر /protect-whitelist", settings.whitelist_user_ids, "123456789, 987654321") }}
+    </div>
+  </div>
+</form>
+
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">🖥️ آخر أحداث الحماية</div>
+    <span class="p-card-hint">أحدث 10 عمليات رصد</span>
+  </div>
+  <div class="p-card-body" style="padding:0">
+    {% if protect_logs %}
+    <table class="xg-table">
+      <tbody>
+        {% for row in protect_logs %}
+        <tr><td class="small">{{ row.detail[:110] }}</td><td class="small muted" dir="ltr" style="width:88px">{{ row.created[5:16].replace("T", " ") }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="editor-empty">لا توجد أحداث حماية — نظام الحماية يرصد تلقائياً ويُسجل هنا</div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

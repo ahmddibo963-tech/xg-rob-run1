@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ guild.name }} · XG ROB RUN{% endblock %}
+{% block content %}
+<div class="content-topline"><span>لوحة التحكم / نظرة عامة</span>
+  <span class="online-pill">{% if status.ready %}● البوت متصل · {{ status.latency_ms }}ms{% else %}● البوت غير متصل{% endif %}</span>
+</div>
+<section class="welcome-head">
+  <div>
+    <p class="eyebrow">نظرة عامة</p>
+    <h1>{{ guild.name }}</h1>
+    <p>أدر جميع أنظمة البوت وإعداداته لهذا السيرفر من مكان واحد.</p>
+    <div class="hero-actions">
+      <a class="btn" href="/guild/{{ guild.id }}/modules">فتح جميع الأنظمة</a>
+      <a class="btn secondary" href="/guild/{{ guild.id }}/module/setup_server">إنشاء السيرفر /setup</a>
+      <a class="btn secondary" href="/guild/{{ guild.id }}/stats">الإحصائيات</a>
+    </div>
+  </div>
+  <div class="guild-mark">{{ guild.name[:1] }}</div>
+</section>
+
+<section class="stat-cards">
+  <div class="stat-card"><b>{{ members }}</b><span>عضو</span></div>
+  <div class="stat-card"><b>{{ channels }}</b><span>روم</span></div>
+  <div class="stat-card"><b>{{ role_count }}</b><span>رتبة</span></div>
+  <div class="stat-card"><b>{{ guild.premium_subscription_count or 0 }}</b><span>بوستات</span></div>
+  <div class="stat-card"><b>{{ guild.preferred_locale }}</b><span>لغة السيرفر</span></div>
+</section>
+
+<div class="modules-title"><h2>الأنظمة المتاحة</h2><span>{{ modules|length }} نظاماً</span></div>
+<div class="pro-module-grid">
+  {% for m in modules %}
+  <a class="pro-module-card" href="/guild/{{ guild.id }}/module/{{ m[0] }}">
+    <div class="module-card-top"><span class="tile-icon">{{ m[2] }}</span><b>{{ m[1] }}</b>
+      {% if m[3]=='active' %}<span class="pill ok">يعمل</span>{% elif m[3]=='external' %}<span class="pill warn">خارجي</span>{% endif %}
+    </div>
+    <p>{{ m[4] }}</p>
+    <span class="visit">فتح الإعدادات　›</span>
+  </a>
+  {% endfor %}
+</div>
+
+<section class="activity-panel">
+  <h2>آخر نشاطات لوحة التحكم والبوت</h2>
+  {% for l in logs %}
+  <div class="logrow"><b>{{ l.event }}</b><span>{{ l.detail }}</span><small>{{ l.created[:19].replace('T',' ') }} UTC</small></div>
+  {% else %}
+  <p class="muted">لا توجد أحداث حتى الآن.</p>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}المراقبة التلقائية — {{ guild.name }}{% endblock %}
+{% block content %}
+{{ m.page_head("المراقبة التلقائية (AutoMod)", "🚨", "حماية تلقائية من السبام والكلمات المحظورة والروابط — مع عقاب تلقائي قابل للضبط",
+   m.master_toggle(guild.id, "automod", settings.enabled == "on"),
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← المراقبة التلقائية') }}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/automod" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">🛡️ قواعد المراقبة</div>
+      <span class="p-card-hint">الإدارة (Admin / صلاحية إدارة الرسائل) مستثناة من كل القواعد</span>
+    </div>
+    <div class="p-card-body">
+      <div class="p-row">
+        <div class="p-row-main">
+          <div class="p-row-title">إرسال رسائل متكررة بسرعة (سبام)</div>
+          <div class="p-row-hint">حذف الرسائل الزائدة عن <b>{{ settings.spam_limit }} رسائل خلال {{ settings.spam_window }} ثانية</b> —
+            <a href="#" data-modal-open="spamModal" style="color:#a5b0ff">تعديل الحدود والعقاب</a></div>
+        </div>
+        <div class="p-row-actions">
+          <label class="switch"><input type="checkbox" name="anti_spam" value="on" {% if settings.anti_spam == "on" %}checked{% endif %}><span class="slider"></span></label>
+        </div>
+      </div>
+
+      <div class="p-row">
+        <div class="p-row-main">
+          <div class="p-row-title">الكلمات المحظورة</div>
+          <div class="p-row-hint">
+            {% if settings.blocked_words.strip() %}مفعّلة حالياً: <b>{{ settings.blocked_words[:60] }}{% if settings.blocked_words | length > 60 %}...{% endif %}</b>
+            {% else %}<span class="need-setup">يحتاج إعداد — أضف الكلمات المحظورة أولاً</span>{% endif %}
+            — <a href="#" data-modal-open="wordsModal" style="color:#a5b0ff">تعديل القائمة</a></div>
+        </div>
+        <div class="p-row-actions">
+          <label class="switch"><input type="checkbox" name="anti_words" value="on" {% if settings.anti_words == "on" %}checked{% endif %}><span class="slider"></span></label>
+        </div>
+      </div>
+
+      {{ m.row_toggle("block_links", "الروابط", "حذف أي رسالة فيها رابط (http / discord.gg / www) من غير الإدارة", settings.block_links) }}
+      {{ m.row_toggle("anti_everyone", "منشن عام (@everyone / @here)", "حذف رسائل المنشن العام من غير الإدارة", settings.anti_everyone) }}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">⚖️ العقاب التلقائي عند المخالفة</div>
+      <span class="p-card-hint">يُطبق تلقائياً على المخالف عند رصد أي قاعدة</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_punishment("punishment", "نوع العقاب", "كتم مؤقت، طرد، حظر، أو حذف الرسالة فقط", settings.punishment) }}
+      {{ m.row_number("timeout_minutes", "مدة الكتم بالدقائق", "عند اختيار عقاب الكتم", settings.timeout_minutes, 1, 43200) }}
+    </div>
+  </div>
+
+  {# نوافذ التعديل — داخل النموذج لتُحفظ معه #}
+  {{ m.modal("spamModal", "إعدادات السبام", "💬", "حدد عدد الرسائل المسموح بها في فترة زمنية قبل اعتبارها سبام",
+     m.row_number("spam_limit", "عدد الرسائل المسموح", "مثال: 6 رسائل", settings.spam_limit, 3, 50) ~
+     m.row_number("spam_window", "الفترة الزمنية بالثواني", "مثال: خلال 8 ثواني", settings.spam_window, 3, 120),
+     '<button class="p-btn success" type="submit">حفظ التغييرات</button>') }}
+
+  {{ m.modal("wordsModal", "قائمة الكلمات المحظورة", "🚫", "افصل بين الكلمات بفواصل — أي رسالة تحتوي إحداها تُحذف ويُعاقب كاتبها",
+     m.row_textarea("blocked_words", "الكلمات", "مثال: كلمة1، كلمة2، كلمة3", settings.blocked_words, 4, "اكتب الكلمات هنا مفصولة بفواصل"),
+     '<button class="p-btn success" type="submit">حفظ التغييرات</button>') }}
+</form>
+{% endblock %}

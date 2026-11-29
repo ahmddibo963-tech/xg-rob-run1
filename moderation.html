@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}الإشراف والتحذيرات — {{ guild.name }}{% endblock %}
+{% block content %}
+{{ m.page_head("الإشراف والتحذيرات", "🛡️", "أوامر الحظر والطرد والكتم ونظام التحذيرات التلقائي",
+   m.master_toggle(guild.id, "moderator", settings.enabled == "on"),
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← الإشراف') }}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/moderator" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+  <div class="p-card">
+    <div class="p-card-body">
+      {{ m.row_select("log_channel_id", "روم سجل الإشراف", "تُسجل فيه كل العقوبات والتحذيرات", settings.log_channel_id, channels, "— اختر القناة —") }}
+      {{ m.row_number("warn_limit", "عدد التحذيرات قبل الكتم التلقائي", "عند بلوغ العضو هذا العدد يُكتم تلقائياً", settings.warn_limit, 1, 50) }}
+      {{ m.row_number("warn_mute_minutes", "مدة الكتم التلقائي بالدقائق", "مدة كتم من تجاوز حد التحذيرات", settings.warn_mute_minutes, 1, 43200) }}
+    </div>
+  </div>
+</form>
+
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">⚠️ سجل التحذيرات</div>
+    <span class="badge blurple">{{ warnings_total }} تحذير</span>
+  </div>
+  <div class="p-card-body" style="padding:0">
+    {% if warnings %}
+    <table class="xg-table">
+      <thead><tr><th>العضو</th><th>بواسطة</th><th>السبب</th><th>التاريخ</th></tr></thead>
+      <tbody>
+        {% for w in warnings %}
+        <tr>
+          <td><b>{{ w.user }}</b></td>
+          <td class="muted">{{ w.moderator }}</td>
+          <td class="small">{{ w.reason[:60] }}</td>
+          <td class="small muted" dir="ltr">{{ w.created[:16].replace("T", " ") }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="editor-empty">لا توجد تحذيرات — تُسجل تلقائياً عند استخدام /warn</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="p-card">
+  <div class="p-card-head"><div class="p-card-title">⌨️ أوامر الإشراف المتاحة في ديسكورد</div></div>
+  <div class="p-card-body">
+    {% for cmd, desc in [("/warn", "إعطاء تحذير رسمي"), ("/warnings", "عرض تحذيرات عضو"), ("/clear_warnings", "حذف كل التحذيرات"), ("/mute", "كتم بمدة محددة"), ("/unmute", "فك الكتم"), ("/kick", "طرد من السيرفر"), ("/ban", "حظر من السيرفر"), ("/clear", "حذف رسائل القناة")] %}
+    <div class="p-row">
+      <div class="p-row-main"><div class="p-row-title"><span class="cmd-chip">{{ cmd }}</span> <span class="muted small">{{ desc }}</span></div></div>
+    </div>
+    {% endfor %}
+    <div class="p-row">
+      <div class="p-row-main"><div class="p-row-hint">لتشغيل أو إيقاف أي أمر منها افتح صفحة <a href="/guild/{{ guild.id }}/module/general_commands" style="color:#a5b0ff">الأوامر العامة</a></div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

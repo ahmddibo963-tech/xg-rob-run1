@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}الأوتو رول — {{ guild.name }}{% endblock %}
+{% block xgdata %}{{ xg_json | safe }}{% endblock %}
+{% block content %}
+{{ m.page_head("الأوتو رول (Auto Roles)", "🎭", "رتب تُعطى تلقائياً لأي عضو جديد يدخل السيرفر — مثل ProBot",
+   m.master_toggle(guild.id, "auto_roles", settings.enabled == "on"),
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← الأوتو رول') }}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/auto_roles" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+  <div class="p-card">
+    <div class="p-card-body">
+      {{ m.row_roles("role_ids", "الرتب التي تُعطى تلقائياً", "اضغط مطولاً (Ctrl للتحديد المتعدد) — يجب أن تكون رتبة البوت أعلى من هذه الرتب", settings.role_ids, roles, 6) }}
+    </div>
+  </div>
+</form>
+
+<div class="p-card">
+  <div class="p-card-head"><div class="p-card-title">📌 ملاحظة مهمة</div></div>
+  <div class="p-card-body">
+    <div class="p-row"><div class="p-row-main"><div class="p-row-hint">
+      رتبة البوت يجب أن تكون <b>أعلى</b> من رتب الأعضاء في قائمة الرتب حتى يستطيع إسنادها. اسحب رتبة البوت لأعلى من إعدادات السيرفر ← الرتب.
+    </div></div></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}الاقتراحات — {{ guild.name }}{% endblock %}
+{% block xgdata %}{{ xg_json | safe }}{% endblock %}
+{% block content %}
+{{ m.page_head("صندوق الاقتراحات", "💡", "الأعضاء يرسلون اقتراحات عبر /suggest والإدارة تقبل أو ترفض",
+   m.master_toggle(guild.id, "suggestions", settings.enabled == "on"),
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← الاقتراحات') }}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/suggestions" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+  <div class="p-card">
+    <div class="p-card-body">
+      {{ m.row_select("channel_id", "قناة الاقتراحات", "الروم الذي تنشر فيه الاقتراحات الجديدة", settings.channel_id, channels, "— اختر القناة —") }}
+      {{ m.row_select("log_channel_id", "قناة أرشيف القرارات", "تُسجل فيها القرارات (قبول/رفض)", settings.log_channel_id, channels, "— اختر القناة —") }}
+      {{ m.row_roles("staff_role_ids", "رتب تملك حق القبول والرفض", "أزرار القبول والرفض تظهر لهذه الرتب فقط", settings.staff_role_ids, roles, 4) }}
+      {{ m.row_color("embed_color", "لون الاقتراح", "لون رسالة الاقتراح", settings.embed_color) }}
+    </div>
+  </div>
+</form>
+
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">💡 أحدث الاقتراحات</div>
+    <span class="p-card-hint">
+      {% if suggestion_counts %}معلق: {{ suggestion_counts.get("pending", 0) }} · مقبول: {{ suggestion_counts.get("approved", 0) }} · مرفوض: {{ suggestion_counts.get("rejected", 0) }}{% endif %}
+    </span>
+  </div>
+  <div class="p-card-body" style="padding:0">
+    {% if suggestions %}
+    <table class="xg-table">
+      <thead><tr><th>من</th><th>الاقتراح</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+      <tbody>
+        {% for s in suggestions %}
+        <tr>
+          <td><b>{{ s.author }}</b></td>
+          <td class="small">{{ s.content[:80] }}</td>
+          <td>{% if s.status == "pending" %}<span class="badge warn">معلق</span>
+              {% elif s.status == "approved" %}<span class="badge green">مقبول</span>
+              {% else %}<span class="badge red">مرفوض</span>{% endif %}</td>
+          <td class="small muted" dir="ltr">{{ s.created[:10] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="editor-empty">لا توجد اقتراحات بعد — الأعضاء يرسلونها عبر أمر /suggest</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

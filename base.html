@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}XG ROB RUN{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css?v=6b">
+</head>
+<body>
+
+{# ===== شريط الجوال ===== #}
+<header class="mobile-bar">
+  <button class="hamburger" type="button" id="hamburgerBtn" aria-label="القائمة">☰</button>
+  <div class="mobile-title"><span class="mb-logo">XG</span> XG ROB RUN</div>
+  {% if status %}
+  <span class="badge {% if status.ready %}green{% else %}red{% endif %}">{% if status.ready %}متصل{% else %}غير متصل{% endif %}</span>
+  {% endif %}
+</header>
+<div class="drawer-overlay"></div>
+
+<div class="shell">
+{# ===== السايدبار — بنمط ProBot بالضبط ===== #}
+<aside class="sidebar">
+  {% if guild %}
+  <div class="side-top">
+    <button class="server-head" type="button" id="serverHead">
+      {% if guild.icon %}
+      <img class="s-ava" src="{{ guild.icon.url }}" alt="">
+      {% else %}<span class="s-letter">{{ guild.name[:1] }}</span>{% endif %}
+      <span class="s-name"><b>{{ guild.name }}</b><small>XG ROB RUN · لوحة الإدارة</small></span>
+      <span class="caret">▼</span>
+    </button>
+    <div class="server-menu" id="serverMenu">
+      <div class="sm-label">سيرفرات البوت — حية</div>
+      {% for g in nav_guilds()[:40] %}
+      <a class="sm-item {% if guild.id | string == g.id %}active{% endif %}" href="/guild/{{ g.id }}">
+        {% if g.icon %}
+        <img class="sm-ico" src="{{ g.icon }}" alt="{{ g.name }}">
+        {% else %}<span class="sm-letter">{{ g.name[:1] }}</span>{% endif %}
+        <span class="sm-name">{{ g.name }}</span>
+        {% if guild.id | string == g.id %}<span class="sm-state">الحالي</span>{% endif %}
+      </a>
+      {% endfor %}
+      <div class="sm-label"><a href="/dashboard" style="color:#a5b0ff">＋ إدارة كل السيرفرات</a></div>
+    </div>
+  </div>
+  <div class="side-search"><input id="navFilter" type="text" placeholder="بحث سريع في الأنظمة..."></div>
+
+  <nav class="nav-list">
+    <a class="nav-item {% if request.url.path == '/guild/' ~ guild.id %}active{% endif %}" data-nav href="/guild/{{ guild.id }}"><span class="nav-ico">🏠</span><span class="nav-label">إعدادات السيرفر</span></a>
+    <a class="nav-item {% if request.url.path.endswith('/modules') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/modules"><span class="nav-ico">🧩</span><span class="nav-label">كل الأنظمة</span></a>
+    <a class="nav-item {% if request.url.path.endswith('/stats') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/stats"><span class="nav-ico">📊</span><span class="nav-label">إحصائيات السيرفر</span></a>
+
+    <div class="nav-group-label">الأوامر والرسائل</div>
+    <a class="nav-item {% if request.url.path.endswith('/module/general_commands') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/general_commands"><span class="nav-ico">⌨️</span><span class="nav-label">الأوامر العامة</span>{% if 'general_commands' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+    <a class="nav-item {% if request.url.path.endswith('/module/custom_commands') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/custom_commands"><span class="nav-ico">📋</span><span class="nav-label">الأوامر المخصصة</span>{% if 'custom_commands' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+    <a class="nav-item {% if request.url.path.endswith('/module/embed') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/embed"><span class="nav-ico">📝</span><span class="nav-label">الرسائل المنسقة</span></a>
+    <a class="nav-item {% if request.url.path.endswith('/module/tmp_responder') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/tmp_responder"><span class="nav-ico">🔗</span><span class="nav-label">الردود التلقائية</span>{% if 'tmp_responder' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+
+    <div class="nav-group-label">الحماية والمراقبة</div>
+    <a class="nav-item {% if request.url.path.endswith('/module/automod') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/automod"><span class="nav-ico">🚨</span><span class="nav-label">المراقبة التلقائية</span>{% if 'automod' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+    <a class="nav-item {% if request.url.path.endswith('/module/moderator') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/moderator"><span class="nav-ico">🛡️</span><span class="nav-label">الإشراف والتحذيرات</span>{% if 'moderator' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+    <a class="nav-item {% if request.url.path.endswith('/module/protection') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/protection"><span class="nav-ico">🔰</span><span class="nav-label">الحماية Anti-Nuke</span>{% if 'protect' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+    <a class="nav-item {% if request.url.path.endswith('/module/server_management') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/server_management"><span class="nav-ico">⚙️</span><span class="nav-label">إعدادات متقدمة</span></a>
+
+    <div class="nav-group-label">الترحيب والمجتمع</div>
+    <a class="nav-item {% if request.url.path.endswith('/module/welcome') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/welcome"><span class="nav-ico">👋</span><span class="nav-label">الترحيب &amp; المغادرة</span>{% if 'welcome' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+    <a class="nav-item {% if request.url.path.endswith('/module/status_ticket') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/status_ticket"><span class="nav-ico">🎫</span><span class="nav-label">التذاكر</span>{% if 'status_ticket' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+    <a class="nav-item {% if request.url.path.endswith('/module/suggestions') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/suggestions"><span class="nav-ico">💡</span><span class="nav-label">الاقتراحات</span>{% if 'suggestions' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+    <a class="nav-item {% if request.url.path.endswith('/module/giveaways') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/giveaways"><span class="nav-ico">🎉</span><span class="nav-label">المسابقات</span>{% if 'giveaways' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+    <a class="nav-item {% if request.url.path.endswith('/module/starboard') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/starboard"><span class="nav-ico">⭐</span><span class="nav-label">أرشيف النجوم</span>{% if 'starboard' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+
+    <div class="nav-group-label">الرتب والأعضاء</div>
+    <a class="nav-item {% if request.url.path.endswith('/module/auto_roles') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/auto_roles"><span class="nav-ico">🎭</span><span class="nav-label">الأوتو رول</span>{% if 'auto_roles' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+    <a class="nav-item {% if request.url.path.endswith('/module/reaction_roles') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/reaction_roles"><span class="nav-ico">⚡</span><span class="nav-label">الرولات التفاعلية</span>{% if 'reaction_roles' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+    <a class="nav-item {% if request.url.path.endswith('/module/self_roles') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/self_roles"><span class="nav-ico">🧩</span><span class="nav-label">الرتب الذاتية</span>{% if 'self_roles' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+    <a class="nav-item {% if request.url.path.endswith('/module/colors') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/colors"><span class="nav-ico">🎨</span><span class="nav-label">الألوان</span>{% if 'colors' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+    <a class="nav-item {% if request.url.path.endswith('/module/leveling') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/leveling"><span class="nav-ico">📈</span><span class="nav-label">نظام المستويات</span>{% if 'leveling' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+
+    <div class="nav-group-label">السجلات</div>
+    <a class="nav-item {% if request.url.path.endswith('/module/logs') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/logs"><span class="nav-ico">📋</span><span class="nav-label">السجلات</span>{% if 'logs' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+
+    <div class="nav-group-label">هوية البوت</div>
+    <a class="nav-item {% if request.url.path == '/bot-settings' %}active{% endif %}" data-nav href="/bot-settings"><span class="nav-ico">🤖</span><span class="nav-label">اسم وصورة البوت</span></a>
+
+    <div class="nav-group-label">التكاملات</div>
+    <a class="nav-item {% if request.url.path.endswith('/module/integrations') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/integrations"><span class="nav-ico">🔌</span><span class="nav-label">التكاملات</span><span class="nav-ext">خارجي</span></a>
+    <a class="nav-item {% if request.url.path.endswith('/module/temperature') %}active{% endif %}" data-nav href="/guild/{{ guild.id }}/module/temperature"><span class="nav-ico">🌡️</span><span class="nav-label">غرفة الطقس</span>{% if 'temperature' in active_modules %}<span class="nav-check">✓</span>{% endif %}</a>
+  </nav>
+
+  <div class="sidebar-foot">
+    <span class="bot-dot {% if status and status.ready %}on{% endif %}"></span>
+    <span class="foot-text">{% if status and status.ready %}<b>{{ status.bot_name or 'البوت' }}</b> متصل · <b>{{ status.latency_ms }}ms</b>{% else %}البوت غير متصل{% endif %}</span>
+    {% if user %}
+    <span class="user-mini">
+      {% if user.avatar %}<img src="https://cdn.discordapp.com/avatars/{{ user.id }}/{{ user.avatar }}.png?size=64" alt="">{% else %}<img src="https://cdn.discordapp.com/embed/avatars/{{ (user.id | int) % 5 }}.png" alt="">{% endif %}
+      <a class="logout" href="/logout" title="تسجيل الخروج">⎋</a>
+    </span>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="nav-list" style="padding-top:16px">
+    <a class="nav-item active" data-nav href="/dashboard"><span class="nav-ico">🏠</span><span class="nav-label">سيرفرات البوت</span></a>
+    <a class="nav-item" data-nav href="/bot-settings"><span class="nav-ico">🤖</span><span class="nav-label">اسم وصورة البوت</span></a>
+    <button class="nav-item" type="button" data-modal-open="supportModal" style="width:100%;border:0;background:none;cursor:pointer"><span class="nav-ico">💬</span><span class="nav-label">الدعم والمساعدة</span></button>
+  </nav>
+  {% endif %}
+</aside>
+
+<main class="main">
+{% block content %}{% endblock %}
+</main>
+</div>
+
+{# ===== شريط الحفظ السفلي — يظهر عند وجود تغييرات ===== #}
+<div class="save-bar">
+  <span class="sb-warn">⚠️ تحذير — لديك تغييرات غير محفوظة!</span>
+  <span class="sb-spacer"></span>
+  <span class="sb-actions">
+    <button class="p-btn ghost sm" type="button" data-reset-form="mainForm">إلغاء</button>
+    <button class="p-btn success" type="submit" form="mainForm">حفظ التغييرات</button>
+  </span>
+</div>
+
+{# ===== نافذة الدعم ===== #}
+<div class="modal-overlay" id="supportModal">
+  <div class="modal">
+    <h3>💬 الدعم والمساعدة</h3>
+    <p class="modal-sub">كل ما تحتاجه لإدارة لوحة XG ROB RUN:</p>
+    <ul class="list-plain">
+      <li>لتشغيل البوت 24 ساعة بدون نافذة سوداء: استخدم ملف <b>شغل البوت 24 ساعة</b> من مجلد المشروع.</li>
+      <li>المفتاح الأخضر في أعلى كل صفحة يفعّل/يوقف النظام فوراً — حفظ حقيقي وتطبيق مباشر على البوت.</li>
+      <li>التغييرات داخل الصفحة تظهر شريط "حفظ التغييرات" بالأسفل — اضغطه ليتم الحفظ.</li>
+      <li>التكاملات الخارجية (Twitch / YouTube / Kick) تحتاج مفاتيح API خاصة بها.</li>
+    </ul>
+    <div class="modal-actions">
+      {% if status and status.invite %}<a class="p-btn primary sm" href="{{ status.invite }}" target="_blank" rel="noopener">＋ دعوة البوت</a>{% endif %}
+      <button class="p-btn ghost sm" type="button" data-modal-close>إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="xg-data">{% block xgdata %}{"roles":[],"channels":[],"categories":[]}{% endblock %}</script>
+<script src="/static/app.js?v=7"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

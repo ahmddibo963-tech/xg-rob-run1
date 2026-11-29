@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}الألوان — {{ guild.name }}{% endblock %}
+{% block xgdata %}{{ xg_json | safe }}{% endblock %}
+{% block content %}
+{{ m.page_head("نظام الألوان", "🎨", "أنشئ رتباً ملونة وانسق لوحة يختار منها العضو لون اسمه — مع إزالة اللون السابق تلقائياً",
+   m.master_toggle(guild.id, "colors", settings.enabled == "on"),
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← الألوان') }}
+
+{# إنشاء لون جديد — ينشئ رتبة حقيقية في ديسكورد #}
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">➕ إضافة لون جديد</div>
+    <span class="p-card-hint">تُنشأ رتبة جديدة باللون المختار في ديسكورد فوراً وتُضاف للوحة الألوان</span>
+  </div>
+  <div class="p-card-body">
+    <div class="p-row">
+      <div class="p-row-main">
+        <div class="p-row-title">إنشاء رتبة ملونة</div>
+        <div class="p-row-hint">اكتب اسم اللون واختر لونه من المنتقي — أو اختر رتبة موجودة أصلاً</div>
+      </div>
+      <div class="p-row-actions">
+        <form id="colorAddForm" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input class="p-input" type="text" name="name" placeholder="اسم اللون (مثال: أحمر ناري)" style="min-width:170px" required>
+          <div class="color-wrap">
+            <input type="color" name="color_hex" value="#ED4245" required>
+            <input class="p-input" type="text" id="colorHexText" value="#ED4245" dir="ltr" style="max-width:95px">
+          </div>
+          <select class="p-select" name="existing_role_id" style="min-width:150px">
+            <option value="">رتبة جديدة</option>
+            {% for r in roles %}<option value="{{ r.id }}">استخدام: {{ r.name }}</option>{% endfor %}
+          </select>
+          <button class="p-btn success sm" type="submit">＋ إنشاء اللون</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# قائمة الألوان الحالية #}
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">🌈 ألوان اللوحة الحالية</div>
+    <span class="badge blurple">{{ panel_roles | length }} لون / 25</span>
+  </div>
+  <div class="p-card-body" style="padding:0">
+    {% if panel_roles %}
+      {% for e in panel_roles %}
+      <div class="p-row">
+        <div class="p-row-main">
+          <div class="p-row-title" style="display:flex;align-items:center;gap:10px">
+            <span class="color-chip" style="background:{{ e.hex }}"></span>
+            {{ e.emoji }} <b>{{ e.label }}</b>
+            {% if e.role %}<span class="badge gray">{{ e.role.name }}</span>{% else %}<span class="badge red">الرتبة محذوفة من السيرفر!</span>{% endif %}
+          </div>
+        </div>
+        <div class="p-row-actions">
+          <form method="post" action="/guild/{{ guild.id }}/colors/remove" data-ajax data-confirm="إزالة هذا اللون من اللوحة؟ (الرتبة تبقى في السيرفر)" style="display:inline">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="role_id" value="{{ e.role_id }}">
+            <button class="p-btn ghost sm" type="submit" style="color:#ff8082">🗑️ إزالة</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+    <div class="editor-empty">لا توجد ألوان بعد — أنشئ أول لون من البطاقة أعلاه ثم انشر اللوحة</div>
+    {% endif %}
+  </div>
+</div>
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/colors" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+  <div class="p-card">
+    <div class="p-card-head"><div class="p-card-title">⚙️ إعدادات لوحة الألوان</div></div>
+    <div class="p-card-body">
+      {{ m.row_select("channel_id", "قناة لوحة الألوان", "الروم الذي تنشر فيه قائمة اختيار الألوان", settings.channel_id, channels, "— اختر القناة —") }}
+      {{ m.row_text("panel_title", "عنوان اللوحة", "", settings.panel_title) }}
+      {{ m.row_textarea("panel_description", "وصف اللوحة", "", settings.panel_description, 2) }}
+      {{ m.row_color("embed_color", "لون اللوحة", "", settings.embed_color) }}
+      {{ m.row_toggle("remove_previous", "إزالة اللون السابق عند اختيار لون جديد", "العضو يحصل على لون واحد فقط في نفس الوقت", settings.remove_previous) }}
+    </div>
+  </div>
+</form>
+
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">📤 النشر في ديسكورد</div>
+    <span class="p-card-hint">النشر يحدّث اللوحة القديمة في نفس الرسالة — بدون تكرار</span>
+  </div>
+  <div class="p-card-body">
+    <div class="p-row">
+      <div class="p-row-main">
+        <div class="p-row-title">نشر / تحديث لوحة الألوان</div>
+        <div class="p-row-hint">تظهر للعضو قائمة منسدلة فيها كل الألوان + خيار "بدون لون" — يختار ويتغير لون اسمه فوراً</div>
+      </div>
+      <div class="p-row-actions">
+        <form method="post" action="/guild/{{ guild.id }}/publish-colors" data-ajax style="display:inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="p-btn primary sm" type="submit">📤 نشر اللوحة</button>
+        </form>
+        {% if panel_roles %}
+        <form method="post" action="/guild/{{ guild.id }}/delete-panel/colors" data-ajax data-confirm="حذف رسالة اللوحة المنشورة من ديسكورد؟" style="display:inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="p-btn ghost sm" type="submit">🗑️ حذف اللوحة المنشورة</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    <div class="p-row">
+      <div class="p-row-main">
+        <div class="p-row-title">💡 للأعضاء: أمر <span class="cmd-chip">/color</span></div>
+        <div class="p-row-hint">الأعضاء يغيّرون لونهم من أي روم باستخدام أمر /color دون الحاجة للوحة</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ربط منتقي اللون بالحقل النصي
+  var picker = document.querySelector('#colorAddForm input[type=color]');
+  var hexText = document.getElementById('colorHexText');
+  if (picker && hexText) {
+    picker.addEventListener('input', function () { hexText.value = picker.value; });
+    hexText.addEventListener('input', function () {
+      if (/^#[0-9a-fA-F]{6}$/.test(hexText.value)) picker.value = hexText.value;
+    });
+  }
+  // إنشاء اللون عبر AJAX ثم إعادة تحميل الصفحة
+  var colorForm = document.getElementById('colorAddForm');
+  if (colorForm) {
+    colorForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = colorForm.querySelector('button[type=submit]');
+      if (btn) btn.disabled = true;
+      var fd = new FormData(colorForm);
+      fetch("/guild/{{ guild.id }}/create-color-role", {
+        method: "POST", body: fd, headers: { "X-Requested-With": "fetch" },
+      }).then(function (r) {
+        var ct = r.headers.get("content-type") || "";
+        return (ct.indexOf("json") !== -1 ? r.json() : r.text()).then(function (b) { return { r: r, b: b }; });
+      }).then(function (out) {
+        if (btn) btn.disabled = false;
+        if (out.r.ok && out.b && out.b.ok) {
+          toast("تم إنشاء رتبة اللون في ديسكورد بنجاح ✓", "ok");
+          setTimeout(function () { location.reload(); }, 800);
+        } else {
+          toast((out.b && out.b.detail) ? String(out.b.detail) : "فشل إنشاء اللون — تحقق من صلاحية رتبة البوت", "err");
+        }
+      }).catch(function () {
+        if (btn) btn.disabled = false;
+        toast("فشل الاتصال — أعد المحاولة", "err");
+      });
+    });
+  }
+</script>
+{% endblock %}

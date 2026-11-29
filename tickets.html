@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}التذاكر — {{ guild.name }}{% endblock %}
+{% block xgdata %}{{ xg_json | safe }}{% endblock %}
+{% block content %}
+{{ m.page_head("نظام التذاكر", "🎫", "تذاكر خاصة لكل عضو مع فئات متعددة ورتب دعم — إغلاق بأمر أو زر",
+   m.master_toggle(guild.id, "status_ticket", settings.tickets_enabled == "on"),
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← التذاكر') }}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/status_ticket" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+  <input type="hidden" name="ticket_types_json" value="{{ settings.ticket_types_json }}">
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">⚙️ الإعدادات العامة</div>
+      <span class="p-card-hint">قناة اللوحة والتصنيف الافتراضي ورتب الدعم</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_select("ticket_panel_channel_id", "قناة لوحة التذاكر", "الروم الذي تنشر فيه لوحة اختيار نوع التذكرة", settings.ticket_panel_channel_id, channels, "— اختر القناة —") }}
+      {{ m.row_select("ticket_category_id", "التصنيف الافتراضي للتذاكر", "تُنشأ قناة التذكرة داخل هذا التصنيف", settings.ticket_category_id, categories, "— بدون تصنيف —") }}
+      {{ m.row_roles("staff_role_ids", "رتب فريق الدعم", "ترى قنوات التذاكر وتستطيع إغلاقها", settings.staff_role_ids, roles, 4) }}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">🗂️ فئات التذاكر</div>
+      <span class="p-card-hint">حتى 25 فئة — لكل فئة إيموجي وقناة ورتب تنبيه خاصة</span>
+    </div>
+    <div class="p-card-body editor-wrap">
+      <div id="ttEditor"></div>
+      <button class="p-btn primary sm" type="button" id="ttAdd">＋ إضافة فئة تذكرة</button>
+    </div>
+  </div>
+</form>
+
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">📤 لوحة التذاكر في ديسكورد</div>
+    <span class="p-card-hint">احفظ الإعدادات أولاً ثم انشر اللوحة (النشر يحدث اللوحة القديمة بدون تكرار)</span>
+  </div>
+  <div class="p-card-body">
+    <div class="p-row">
+      <div class="p-row-main">
+        <div class="p-row-title">نشر / تحديث لوحة التذاكر</div>
+        <div class="p-row-hint">رسالة فيها قائمة اختيار نوع التذكرة — الأعضاء يفتحون تذاكر خاصة بها</div>
+      </div>
+      <div class="p-row-actions">
+        <form method="post" action="/guild/{{ guild.id }}/publish-ticket-panel" data-ajax style="display:inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="p-btn primary sm" type="submit">📤 نشر اللوحة</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+  var roles = window.XG.roles || [], cats = window.XG.categories || [];
+  var ttEditor = XGEditor({
+    container: "ttEditor", addBtn: "ttAdd", hidden: "ticket_types_json", max: 25,
+    emptyText: "لا توجد فئات بعد — أضف فئة واحدة على الأقل لنشر اللوحة",
+    fields: [
+      { key: "label", label: "اسم الفئة", default: "تذكرة دعم فني" },
+      { key: "key", label: "المفتاح (إنجليزي فريد)", default: "support" },
+      { key: "emoji", label: "الإيموجي", default: "🛠️" },
+      { key: "category_id", label: "تصنيف قناة التذكرة", type: "select", options: cats, default: "" },
+      { key: "staff_role_ids", label: "رتب الدعم لهذه الفئة", type: "multiselect", options: roles, default: [] },
+      { key: "notify_role_ids", label: "رتب يُمنشن لها عند الفتح", type: "multiselect", options: roles, default: [] },
+      { key: "message", label: "رسالة الترحيب داخل التذكرة", type: "textarea", default: "أهلاً بك! اشرح طلبك هنا." },
+    ],
+    onChange: function () { window.xgMarkDirty(); },
+  });
+  });
+</script>
+{% endblock %}

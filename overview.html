@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}إعدادات السيرفر — {{ guild.name }}{% endblock %}
+{% block content %}
+{{ m.page_head("إعدادات السيرفر", "🏠", "نظرة عامة على السيرفر وحالة الأنظمة — بنمط ProBot") }}
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="sc-val">{{ members }}</div><div class="sc-label">الأعضاء</div></div>
+  <div class="stat-card"><div class="sc-val">{{ online }}</div><div class="sc-label">متصلون الآن</div></div>
+  <div class="stat-card"><div class="sc-val">{{ channels }}</div><div class="sc-label">القنوات</div></div>
+  <div class="stat-card"><div class="sc-val">{{ role_count }}</div><div class="sc-label">الرتب</div></div>
+  <div class="stat-card"><div class="sc-val">{{ boosts }}</div><div class="sc-label">البوستات</div></div>
+</div>
+
+{# مفاتيح سريعة — حفظ فوري حقيقي #}
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">⚡ تشغيل سريع للأنظمة الأساسية</div>
+    <span class="p-card-hint">الحفظ فوري — يُطبق على البوت مباشرة</span>
+  </div>
+  <div class="p-card-body" id="modToggleRoot" data-guild="{{ guild.id }}" data-csrf="{{ csrf }}">
+    {% for t in quick_toggles %}
+    <div class="p-row">
+      <div class="p-row-main">
+        <div class="p-row-title"><span style="margin-inline-end:6px">{{ t.icon }}</span>{{ t.label }}</div>
+        <div class="p-row-hint">{{ t.hint }}</div>
+      </div>
+      <div class="p-row-actions">
+        <label class="switch green"><input type="checkbox" data-module-toggle="{{ t.key }}" {% if t.on %}checked{% endif %}><span class="slider"></span></label>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="p-card">
+    <div class="p-card-head"><div class="p-card-title">🤖 حالة البوت</div></div>
+    <div class="p-card-body">
+      <div class="p-row"><div class="p-row-main"><div class="p-row-title">الاتصال بديسكورد</div></div>
+        <div class="p-row-actions">{% if status.ready %}<span class="badge green">متصل · {{ status.latency_ms }}ms</span>{% else %}<span class="badge red">غير متصل</span>{% endif %}</div>
+      </div>
+      <div class="p-row"><div class="p-row-main"><div class="p-row-title">مدة التشغيل</div></div>
+        <div class="p-row-actions muted small" dir="ltr">{{ (status.uptime_seconds // 3600) }} ساعة {{ ((status.uptime_seconds % 3600) // 60) }} دقيقة</div>
+      </div>
+      <div class="p-row"><div class="p-row-main"><div class="p-row-title">عدد سيرفرات البوت</div></div><div class="p-row-actions muted">{{ status.guild_count }}</div></div>
+      <div class="p-row"><div class="p-row-main"><div class="p-row-title">أنظمة مفعّلة في هذا السيرفر</div></div>
+        <div class="p-row-actions"><span class="badge blurple">{{ active_modules | length }} نظام</span></div>
+      </div>
+      {% if status.invite %}
+      <div class="p-row"><div class="p-row-main"><div class="p-row-title">دعوة البوت</div></div>
+        <div class="p-row-actions"><a class="p-btn ghost sm" href="{{ status.invite }}" target="_blank" rel="noopener">＋ دعوة</a></div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">🖥️ آخر تغييرات اللوحة</div>
+      <span class="p-card-hint">أحدث 12 حدث</span>
+    </div>
+    <div class="p-card-body" style="padding:0">
+      {% if logs %}
+      <table class="xg-table">
+        <tbody>
+        {% for row in logs %}
+        <tr>
+          <td style="width:42%"><span class="badge gray">{{ row.event }}</span></td>
+          <td class="small muted">{{ row.detail[:70] }}</td>
+          <td class="small muted" dir="ltr" style="width:80px">{{ row.created[5:16] }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="editor-empty">لا توجد أحداث بعد — أي تغيير تجريه من اللوحة يُسجل هنا.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">🧩 وصول سريع لكل الأنظمة</div>
+    <a class="p-btn ghost sm" href="/guild/{{ guild.id }}/modules">عرض الكل</a>
+  </div>
+  <div class="p-card-body" style="padding:12px 14px">
+    <div class="flex-center">
+      {% for key, label, icon in status_modules %}
+      <a class="p-btn ghost sm" href="/guild/{{ guild.id }}/module/{{ key }}">{{ icon }} {{ label }}
+        {% if key in active_modules %}<span style="color:var(--green-2)">✓</span>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

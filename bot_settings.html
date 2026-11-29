@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}اسم وصورة البوت — XG ROB RUN{% endblock %}
+{% block content %}
+<div class="sv-head-row">
+  <div>
+    <div class="page-title"><span class="pt-ico">🤖</span> اسم وصورة البوت</div>
+    <div class="page-sub">غيّر هوية البوت في ديسكورد مباشرة من هنا — الاسم والصورة تطبيق فوري</div>
+  </div>
+  <span style="flex:1"></span>
+  <a class="p-btn ghost sm" href="/dashboard">🏠 رجوع لسيرفرات البوت</a>
+</div>
+
+<div class="two-col">
+  {# ===== كرت الهوية الحالية ===== #}
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">🪪 الهوية الحالية للبوت</div>
+      <span class="badge {% if status.ready %}green{% else %}red{% endif %}">
+        {% if status.ready %}متصل بديسكورد{% else %}غير متصل{% endif %}
+      </span>
+    </div>
+    <div class="p-card-body" style="text-align:center">
+      {% if bot_avatar %}
+      <img id="botAvatarNow" src="{{ bot_avatar }}" alt="صورة البوت"
+           style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid var(--line)">
+      {% else %}
+      <div id="botAvatarNow" style="width:110px;height:110px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font-size:44px;font-weight:900;color:#fff;background:linear-gradient(135deg,#5865f2,#7c3aed)">🤖</div>
+      {% endif %}
+      <div style="font-size:19px;font-weight:900;margin-top:12px" id="botNameNow">{{ bot_display_name or '—' }}</div>
+      <div class="muted small" dir="ltr">@{{ bot_username or '—' }}</div>
+      <div class="p-card-hint" style="margin-top:14px;text-align:start">
+        ⓘ بعد الحفظ يتغير الاسم في كل السيرفرات فوراً. ديسكورد يحدّد تغيير
+        <b>اسم المستخدم</b> مرتين بالساعة تقريباً، أما <b>اسم العرض</b> فحر.
+      </div>
+    </div>
+  </div>
+
+  {# ===== كرت تغيير الاسم ===== #}
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">✏️ تغيير اسم البوت</div>
+      <span class="p-card-hint">حفظ مباشر على ديسكورد</span>
+    </div>
+    <div class="p-card-body">
+      <form id="mainForm" method="post" action="/bot-settings/profile" class="guard" data-ajax>
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="field-block" style="margin-bottom:14px">
+          <label class="field-label">اسم العرض — يظهر للأعضاء في السيرفرات (يقبل عربي ومسافات)</label>
+          <input type="text" name="display_name" maxlength="32" value="{{ bot_display_name }}"
+                 placeholder="مثال: XG ROB RUN بوت" dir="auto">
+        </div>
+        <div class="field-block" style="margin-bottom:6px">
+          <label class="field-label">اسم المستخدم — الـ @handle (حروف إنجليزية وأرقام و _ و . فقط)</label>
+          <input type="text" name="username" maxlength="32" value="{{ bot_username }}"
+                 placeholder="xg_rob_run_bot" dir="ltr">
+        </div>
+        <div class="muted small" style="margin-bottom:14px">
+          اترك الخانة فاضية إذا لا تريد تغييرها — يمكنك تغيير الاثنين معاً أو واحداً منهما.
+        </div>
+        <button class="p-btn primary" type="submit">💾 حفظ الاسم الجديد</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# ===== كرت تغيير الصورة ===== #}
+<div class="p-card" style="margin-top:18px">
+  <div class="p-card-head">
+    <div class="p-card-title">🖼️ تغيير صورة البوت (الأفاتار)</div>
+    <span class="p-card-hint">PNG · JPG · GIF · WEBP — حتى 10 ميغابايت</span>
+  </div>
+  <div class="p-card-body">
+    <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+      <img id="avatarPreview" src="{{ bot_avatar or '' }}" alt=""
+           style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:2px solid var(--line);
+                  {% if not bot_avatar %}display:none{% endif %}">
+      <form method="post" action="/bot-settings/avatar" enctype="multipart/form-data" data-ajax
+            style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="file" name="image" id="avatarFile" accept="image/png,image/jpeg,image/gif,image/webp" required>
+        <button class="p-btn primary sm" type="submit">⬆️ رفع الصورة الجديدة</button>
+      </form>
+      <form method="post" action="/bot-settings/avatar-reset" data-ajax data-confirm="هل تريد إزالة صورة البوت؟ سيعود للصورة الافتراضية.">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="p-btn ghost sm" type="submit">♻️ إزالة الصورة</button>
+      </form>
+    </div>
+    <div class="muted small" style="margin-top:12px">
+      بعد الرفع تظهر الصورة الجديدة في كل السيرفرات خلال ثوانٍ — والمعاينة هنا تتحدث تلقائياً بعد الحفظ.
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  /* معاينة حية للصورة قبل الرفع */
+  (function () {
+    var file = document.getElementById("avatarFile");
+    var preview = document.getElementById("avatarPreview");
+    if (file && preview) {
+      file.addEventListener("change", function () {
+        if (file.files && file.files[0]) {
+          var reader = new FileReader();
+          reader.onload = function (e) { preview.src = e.target.result; preview.style.display = ""; };
+          reader.readAsDataURL(file.files[0]);
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

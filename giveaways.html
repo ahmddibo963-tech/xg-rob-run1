@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}المسابقات — {{ guild.name }}{% endblock %}
+{% block xgdata %}{{ xg_json | safe }}{% endblock %}
+{% block content %}
+{{ m.page_head("المسابقات (Giveaways)", "🎉", "مسابقات بمدة وفائزين وسحب تلقائي — تُدار من ديسكورد بأمر /giveaway",
+   m.master_toggle(guild.id, "giveaways", settings.enabled == "on"),
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← المسابقات') }}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/giveaways" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+  <div class="p-card">
+    <div class="p-card-body">
+      {{ m.row_select("channel_id", "قناة المسابقات الافتراضية", "تُستخدم عند عدم تحديد روم في الأمر", settings.channel_id, channels, "— اختر القناة —") }}
+      {{ m.row_roles("notify_role_ids", "رتب تُنبه عند بدء المسابقة", "يُمنشن لهذه الرتب في رسالة المسابقة", settings.notify_role_ids, roles, 4) }}
+    </div>
+  </div>
+</form>
+
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">🎁 آخر المسابقات</div>
+    <span class="p-card-hint">أحدث 10 مسابقات — السحب تلقائي عند انتهاء المدة</span>
+  </div>
+  <div class="p-card-body" style="padding:0">
+    {% if giveaways %}
+    <table class="xg-table">
+      <thead><tr><th>الجائزة</th><th>الروم</th><th>الفائزون</th><th>الانتهاء</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>
+        {% for g in giveaways %}
+        <tr>
+          <td><b>{{ g.prize[:40] }}</b></td>
+          <td class="muted small">#{{ g.channel }}</td>
+          <td dir="ltr">{{ g.winners }}</td>
+          <td class="small muted" dir="ltr">{{ g.end_human }}</td>
+          <td>{% if g.status == "active" %}<span class="badge green">جارية</span>{% elif g.status == "ended" %}<span class="badge gray">منتهية</span>{% else %}<span class="badge warn">{{ g.status }}</span>{% endif %}</td>
+          <td>{% if g.status == "active" %}
+            <form method="post" action="/guild/{{ guild.id }}/giveaway/{{ g.id }}/end" data-ajax data-confirm="إنهاء المسابقة وسحب الفائزين الآن؟" style="display:inline">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <button class="p-btn warn-btn sm" type="submit">إنهاء الآن</button>
+            </form>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="editor-empty">لا توجد مسابقات بعد — ابدأ واحدة من ديسكورد بأمر /giveaway</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

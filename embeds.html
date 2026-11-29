@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}الرسائل المنسقة — {{ guild.name }}{% endblock %}
+{% block xgdata %}{{ xg_json | safe }}{% endblock %}
+{% block content %}
+{{ m.page_head("الرسائل المنسقة (Embed Builder)", "📝", "أنشئ رسالة منسقة احترافية ومعاينة حية ثم انشرها في أي روم",
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← الرسائل المنسقة') }}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/embed" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">🛠️ محتوى الرسالة</div>
+      <span class="p-card-hint">المعاينة تتحدث فوراً أثناء الكتابة</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_select("channel_id", "قناة النشر", "الروم الذي ستُرسل إليه الرسالة عند الضغط على نشر", settings.channel_id, channels, "— اختر القناة —") }}
+      {{ m.row_text("title", "العنوان", "عنوان الرسالة المنسقة", settings.title) }}
+      {{ m.row_textarea("description", "الوصف", "نص الرسالة — يدعم أسطر متعددة", settings.description, 4) }}
+      {{ m.row_color("color", "لون الشريط الجانبي", "لون شريط الرسالة في ديسكورد", settings.color) }}
+      {{ m.row_text("image_url", "رابط صورة (اختياري)", "صورة أسفل الرسالة — يجب أن يبدأ بـ https", settings.image_url, "https://...") }}
+      {{ m.row_text("footer", "نص التذييل (اختياري)", "سطر صغير أسفل الرسالة", settings.footer) }}
+    </div>
+  </div>
+</form>
+
+<div class="two-col">
+  <div class="p-card">
+    <div class="p-card-head"><div class="p-card-title">👁️ المعاينة الحية</div></div>
+    <div class="p-card-body" style="padding:16px 18px">
+      <div class="discord-preview">
+        <img class="dp-ava" src="{% if guild.icon %}{{ guild.icon.url }}{% else %}https://cdn.discordapp.com/embed/avatars/0.png{% endif %}" alt="">
+        <div style="flex:1;min-width:0">
+          <div class="dp-name">XG ROB RUN <span class="bot-tag">BOT</span></div>
+          <div class="dp-embed" id="pv-embed" style="border-inline-start-color: {{ settings.color }}">
+            <div id="pv-title" style="font-weight:800;font-size:14.5px;margin-bottom:4px">{{ settings.title }}</div>
+            <div id="pv-desc" class="dp-text">{{ settings.description }}</div>
+            <img id="pv-image" src="{{ settings.image_url }}" alt="" style="display:none">
+            <div id="pv-footer" class="dp-foot" style="margin-top:6px">{{ settings.footer }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">📤 النشر</div>
+      <span class="p-card-hint">احفظ أولاً ثم انشر</span>
+    </div>
+    <div class="p-card-body">
+      <div class="p-row">
+        <div class="p-row-main">
+          <div class="p-row-title">نشر الرسالة في ديسكورد</div>
+          <div class="p-row-hint">تُرسل إلى القناة المحددة أعلاه بعد حفظ المحتوى</div>
+        </div>
+        <div class="p-row-actions">
+          <form method="post" action="/guild/{{ guild.id }}/publish-embed" data-ajax style="display:inline">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="p-btn primary sm" type="submit">📤 نشر الرسالة</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>document.addEventListener("DOMContentLoaded", function () { xgBindEmbedPreview({}); });</script>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}التكاملات — {{ guild.name }}{% endblock %}
+{% block content %}
+{{ m.page_head("التكاملات والإضافات", "🔌", "التكاملات الخارجية وميزات Premium — كل تكامل يُفعّل بحفظ مستقل",
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← التكاملات') }}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/integrations" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">👑 ميزات Premium</div>
+      <span class="badge warn">خارجي</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_toggle("premium_enabled", "عرض حالة Premium", "ميزات الاشتراك المدفوع تتطلب جهة دفع خارجية", premium_settings.enabled) }}
+      <div class="p-row">
+        <div class="p-row-main">
+          <div class="p-row-hint">XG ROB RUN مجاني بالكامل — هذه الصفحة لعرض مزايا الأنظمة المدمجة: الحماية الشاملة، 16 سجل، التذاكر المتعددة، صور الترحيب المولدة، وكل الأنظمة تعمل بدون اشتراك.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">🟣 تكامل Twitch</div>
+      <span class="badge warn">يحتاج Twitch API Key</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_toggle("twitch_enabled", "تفعيل تنبيهات البث", "إشعار عند بدء بث القناة المتابعة", twitch_settings.enabled) }}
+      {{ m.row_select("twitch_channel_id", "قناة التنبيهات", "", twitch_settings.channel_id, channels, "— اختر القناة —") }}
+      {{ m.row_text("twitch_username", "اسم قناة Twitch", "بالإنجليزية كما هو في الرابط", twitch_settings.username) }}
+      {{ m.row_text("twitch_client_id", "Twitch Client ID", "من developer.twitch.tv", twitch_settings.client_id) }}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">▶️ تكامل YouTube</div>
+      <span class="badge warn">يحتاج YouTube API</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_toggle("youtube_enabled", "تفعيل تنبيهات الفيديو", "إشعار عند نشر فيديو جديد", youtube_settings.enabled) }}
+      {{ m.row_select("youtube_channel_id", "قناة التنبيهات", "", youtube_settings.channel_id, channels, "— اختر القناة —") }}
+      {{ m.row_text("youtube_youtube_channel_id", "YouTube Channel ID", "يبدأ بـ UC — من إعدادات القناة", youtube_settings.youtube_channel_id) }}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">🟢 تكامل Kick</div>
+      <span class="badge warn">خارجي</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_toggle("kick_enabled", "تفعيل تنبيهات Kick", "", kick_settings.enabled) }}
+      {{ m.row_select("kick_channel_id", "قناة التنبيهات", "", kick_settings.channel_id, channels, "— اختر القناة —") }}
+      {{ m.row_text("kick_username", "اسم قناة Kick", "", kick_settings.username) }}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">🎮 Overwolf</div>
+      <span class="badge warn">خارجي</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_toggle("overwolf_enabled", "تفعيل التكامل", "", overwolf_settings.enabled) }}
+      {{ m.row_text("overwolf_app_id", "Overwolf App ID", "", overwolf_settings.app_id) }}
+    </div>
+  </div>
+</form>
+{% endblock %}

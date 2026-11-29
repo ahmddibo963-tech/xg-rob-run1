@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}الرولات التفاعلية — {{ guild.name }}{% endblock %}
+{% block xgdata %}{{ xg_json | safe }}{% endblock %}
+{% block content %}
+{{ m.page_head("الرولات التفاعلية (Reaction Roles)", "⚡", "رتب تُمنح بإضافة تفاعل على لوحة وتُزال عند حذف التفاعل",
+   m.master_toggle(guild.id, "reaction_roles", settings.enabled == "on"),
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← الرولات التفاعلية') }}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/reaction_roles" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+  <input type="hidden" name="reaction_roles_json" value="{{ settings.reaction_roles_json }}">
+
+  <div class="p-card">
+    <div class="p-card-head"><div class="p-card-title">⚙️ إعدادات اللوحة</div></div>
+    <div class="p-card-body">
+      {{ m.row_select("channel_id", "قناة لوحة التفاعلات", "", settings.channel_id, channels, "— اختر القناة —") }}
+      {{ m.row_text("panel_title", "عنوان اللوحة", "", settings.panel_title) }}
+      {{ m.row_textarea("panel_description", "وصف اللوحة", "", settings.panel_description, 2) }}
+      {{ m.row_color("embed_color", "لون اللوحة", "", settings.embed_color) }}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">⚡ أزواج التفاعل والرتبة</div>
+      <span class="p-card-hint">حتى 20 زوج — الإيموجي يمكن نسخه من ديسكورد مباشرة</span>
+    </div>
+    <div class="p-card-body editor-wrap">
+      <div id="rrEditor"></div>
+      <button class="p-btn primary sm" type="button" id="rrAdd">＋ إضافة زوج تفاعل/رتبة</button>
+    </div>
+  </div>
+</form>
+
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">📤 النشر في ديسكورد</div>
+  </div>
+  <div class="p-card-body">
+    <div class="p-row">
+      <div class="p-row-main">
+        <div class="p-row-title">نشر / تحديث لوحة التفاعلات</div>
+        <div class="p-row-hint">تأكد من: تفعيل النظام، اختيار القناة، وإضافة زوج واحد على الأقل</div>
+      </div>
+      <div class="p-row-actions">
+        <form method="post" action="/guild/{{ guild.id }}/publish-reaction-roles" data-ajax style="display:inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="p-btn primary sm" type="submit">📤 نشر اللوحة</button>
+        </form>
+        {% if panel_roles %}
+        <form method="post" action="/guild/{{ guild.id }}/delete-panel/reaction_roles" data-ajax data-confirm="حذف رسالة اللوحة المنشورة من ديسكورد؟" style="display:inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="p-btn ghost sm" type="submit">🗑️ حذف اللوحة المنشورة</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if panel_roles %}
+<div class="p-card">
+  <div class="p-card-head"><div class="p-card-title">👁️ الأزواج الحالية</div></div>
+  <div class="p-card-body" style="padding:12px 14px">
+    <div class="flex-center">
+      {% for e in panel_roles %}
+      <span class="badge {% if e.role %}blurple{% else %}red{% endif %}">{{ e.emoji }} → {{ e.label or (e.role.name if e.role else "رتبة محذوفة!") }}</span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+  var roles = window.XG.roles || [];
+  var rrEditor = XGEditor({
+    container: "rrEditor", addBtn: "rrAdd", hidden: "reaction_roles_json", max: 20,
+    emptyText: "لا توجد أزواج بعد — أضف إيموجي ورتبة لكل زوج",
+    fields: [
+      { key: "emoji", label: "الإيموجي (انسخه من ديسكورد)", default: "⭐" },
+      { key: "role_id", label: "الرتبة", type: "select", options: roles, default: "", fills: "label" },
+      { key: "label", label: "عنوان (يُعبّأ تلقائياً باسم الرتبة)", default: "", placeholder: "اختر الرتبة وسيظهر اسمها هنا" },
+    ],
+    onChange: function () { window.xgMarkDirty(); },
+  });
+  });
+</script>
+{% endblock %}

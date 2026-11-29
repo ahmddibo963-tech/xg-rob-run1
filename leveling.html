@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}نظام المستويات — {{ guild.name }}{% endblock %}
+{% block content %}
+{{ m.page_head("نظام المستويات", "📈", "نقاط الخبرة والمستويات وإعلان الارتقاء — مثل ProBot بالضبط",
+   m.master_toggle(guild.id, "leveling", settings.enabled == "on"),
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← المستويات') }}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/leveling" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">⚙️ إعدادات الخبرة</div>
+      <span class="p-card-hint">يحصل العضو على XP كل رسالة ضمن مهلة زمنية</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_number("xp_per_message", "XP لكل رسالة", "كم نقطة خبرة يكسبها العضو من كل رسالة", settings.xp_per_message, 1, 100) }}
+      {{ m.row_number("cooldown", "مهلة الخبرة بالثواني", "منع مكافأة رسائل متتالية بسرعة", settings.cooldown, 5, 600) }}
+      {{ m.row_select("announce_channel_id", "قناة إعلان الارتقاء", "اتركها فارغة للإعلان في نفس القناة", settings.announce_channel_id, channels, "— نفس قناة الرسالة —") }}
+    </div>
+  </div>
+</form>
+
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">🏆 لوحة الصدارة</div>
+    <span class="badge blurple">{{ xp_total }} عضو لديه XP</span>
+  </div>
+  <div class="p-card-body" style="padding:0">
+    {% if leaderboard %}
+    <table class="xg-table">
+      <thead><tr><th>#</th><th>العضو</th><th>المستوى</th><th>XP</th></tr></thead>
+      <tbody>
+        {% for row in leaderboard %}
+        <tr><td><b>{{ loop.index }}</b></td><td>{{ row.name }}</td>
+            <td><span class="badge blurple">Lv. {{ row.level }}</span></td><td dir="ltr">{{ row.xp }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="editor-empty">لا توجد بيانات بعد — تُجمع تلقائياً من رسائل الأعضاء.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="p-card">
+  <div class="p-card-head"><div class="p-card-title">🧮 كيف تُحسب المستويات؟</div></div>
+  <div class="p-card-body">
+    <div class="p-row"><div class="p-row-main"><div class="p-row-hint">
+      المستوى = <span class="cmd-chip">√(XP) ÷ 5</span> — مثال: للوصول للمستوى 10 يحتاج العضو 2,500 نقطة خبرة. لوحة الصدارة تتحدث تلقائياً مع كل رسالة.
+    </div></div></div>
+  </div>
+</div>
+{% endblock %}

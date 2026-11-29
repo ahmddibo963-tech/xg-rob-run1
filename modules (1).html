@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}كل الأنظمة — {{ guild.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="ph-main">
+    <div class="breadcrumb"><a href="/guild/{{ guild.id }}">إعدادات السيرفر</a> ← كل الأنظمة</div>
+    <div class="page-title"><span class="pt-ico">🧩</span> كل الأنظمة</div>
+    <div class="page-sub">شغّل أي نظام من هنا بمفتاح واحد — ثم اضغط ⚙️ لضبط تفاصيله</div>
+  </div>
+</div>
+
+<div class="side-search" style="padding:0 0 18px;max-width:340px">
+  <input id="modFilter" type="text" placeholder="🔍 ابحث عن نظام... (ترحيب، حماية، ألوان...)">
+</div>
+
+{% for group_name, cards in groups_cards %}
+<div class="mod-group-label">{{ group_name }}</div>
+<div class="mod-grid">
+  {% for c in cards %}
+  <div class="mod-card" data-modcard="{{ c.key }}" data-search="{{ c.search }}">
+    <div class="mc-head">
+      <div class="mc-icon {{ c.mi }}">{{ c.icon }}</div>
+      <div style="flex:1;min-width:0">
+        <div class="mc-name">{{ c.name }}</div>
+      </div>
+      {% if c.toggle %}
+      <label class="switch green" title="تشغيل/إيقاف فوري">
+        <input type="checkbox" data-module-toggle="{{ c.key }}" {% if c.on %}checked{% endif %}><span class="slider"></span>
+      </label>
+      {% endif %}
+    </div>
+    <div class="mc-sub">{{ c.sub }}</div>
+    <div class="mc-foot">
+      <a class="p-btn ghost sm" href="/guild/{{ guild.id }}/module/{{ c.page }}">⚙️ إعدادات النظام</a>
+      {% if c.on %}<span class="badge green">مفعّل</span>{% else %}<span class="badge gray">متوقف</span>{% endif %}
+      {% if c.external %}<span class="badge warn">خارجي</span>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+<div id="modToggleRoot" data-guild="{{ guild.id }}" data-csrf="{{ csrf }}" style="display:none"></div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}إحصائيات — {{ guild.name }}{% endblock %}
+{% block content %}
+{{ m.page_head("إحصائيات السيرفر", "📊", "نشاط الرسائل والمستويات خلال آخر 14 يوماً",
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← الإحصائيات') }}
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="sc-val">{{ stats.total_messages }}</div><div class="sc-label">رسائل آخر 14 يوم</div></div>
+  <div class="stat-card"><div class="sc-val">{{ stats.online_members }}</div><div class="sc-label">أعضاء متصلون</div></div>
+  <div class="stat-card"><div class="sc-val">{{ guild.member_count or "—" }}</div><div class="sc-label">إجمالي الأعضاء</div></div>
+  <div class="stat-card"><div class="sc-val">{{ guild.premium_subscription_count or 0 }}</div><div class="sc-label">بوستات السيرفر</div></div>
+  <div class="stat-card"><div class="sc-val">{{ guild.channels | length }}</div><div class="sc-label">القنوات</div></div>
+  <div class="stat-card"><div class="sc-val">{{ guild.roles | length }}</div><div class="sc-label">الرتب</div></div>
+</div>
+
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">📈 نشاط الرسائل اليومي</div>
+    <span class="p-card-hint">آخر 14 يوماً</span>
+  </div>
+  <div style="display:flex;align-items:flex-end;gap:6px;height:190px;padding:18px 18px 6px">
+    {% for c in stats.chart %}
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px" title="{{ c.day }}: {{ c.count }} رسالة">
+      <span style="font-size:10px;color:var(--muted)">{{ c.count if c.count else "" }}</span>
+      <div style="width:100%;height:{{ ((c.count / stats.chart_max) * 130) | round(0) if c.count else 2 }}px;background:linear-gradient(180deg, #5865f2, #4752c4);border-radius:6px 6px 2px 2px;min-height:2px"></div>
+      <span style="font-size:9.5px;color:var(--muted-2)">{{ c.label }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">🏆 لوحة صدارة المستويات</div>
+    <span class="p-card-hint">أعلى 10 أعضاء</span>
+  </div>
+  <div class="p-card-body" style="padding:0">
+    {% if stats.leaderboard %}
+    <table class="xg-table">
+      <thead><tr><th>#</th><th>العضو</th><th>المستوى</th><th>XP</th></tr></thead>
+      <tbody>
+        {% for row in stats.leaderboard %}
+        <tr>
+          <td style="width:44px"><b>{{ loop.index }}</b></td>
+          <td>{{ row.name }}</td>
+          <td><span class="badge blurple">Lv. {{ row.level }}</span></td>
+          <td dir="ltr">{{ row.xp }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="editor-empty">لا توجد بيانات XP بعد — تُجمع تلقائياً من رسائل الأعضاء.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="p-card">
+  <div class="p-card-head"><div class="p-card-title">ℹ️ معلومات السيرفر</div></div>
+  <div class="p-card-body">
+    <div class="p-row"><div class="p-row-main"><div class="p-row-title">تاريخ إنشاء السيرفر</div></div><div class="p-row-actions muted" dir="ltr">{{ stats.created_human }}</div></div>
+    <div class="p-row"><div class="p-row-main"><div class="p-row-title">مستوى البوست</div></div><div class="p-row-actions"><span class="badge blurple">Level {{ stats.boost_level }}</span></div></div>
+    <div class="p-row"><div class="p-row-main"><div class="p-row-title">أنظمة مفعّلة</div></div><div class="p-row-actions"><span class="badge green">{{ active_modules | length }} نظام</span></div></div>
+    <div class="p-row"><div class="p-row-main"><div class="p-row-title">حالة البوت</div></div>
+      <div class="p-row-actions">
+        {% if status and status.ready %}
+        <span class="badge green">متصل · {{ status.latency_ms }}ms</span>
+        {% else %}<span class="badge red">غير متصل</span>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

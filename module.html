@@ -1,0 +1,539 @@
+{% extends "base.html" %}
+{% block title %}{{ module[1] }} · {{ guild.name }}{% endblock %}
+{% block content %}
+<div class="content-topline"><span>إعدادات النظام / {{ module[1] }}</span>
+  <span class="online-pill">{% if status.ready %}● البوت متصل{% else %}● البوت غير متصل{% endif %}</span>
+</div>
+<section class="welcome-head">
+  <div>
+    <p class="eyebrow">إعدادات النظام</p>
+    <h1>{{ module[2] }} {{ module[1] }}</h1>
+    <p>{{ module[4] }}</p>
+  </div>
+  <span class="module-state {% if module[3]=='active' %}state-live{% elif module[3]=='external' %}state-config{% endif %}">
+    {% if module[3]=='active' %}يعمل داخل البوت{% elif module[3]=='external' %}يتطلب خدمة خارجية{% else %}إعدادات محفوظة{% endif %}
+  </span>
+</section>
+{% if request.query_params.get('saved') %}<div class="notice success">✅ تم حفظ الإعدادات بنجاح في قاعدة بيانات السيرفر.</div>{% endif %}
+{% if request.query_params.get('published') %}<div class="notice success">📢 تم نشر/تحديث لوحة النظام في Discord بنفس الرسالة.</div>{% endif %}
+{% if request.query_params.get('deleted') %}<div class="notice">🗑️ تم حذف رسالة اللوحة المنشورة من القناة.</div>{% endif %}
+{% if request.query_params.get('ended') %}<div class="notice success">🎉 تم إنهاء المسابقة وسحب الفائزين.</div>{% endif %}
+{% if request.query_params.get('panel') %}<div class="notice success">تم إرسال لوحة التذاكر إلى القناة المختارة.</div>{% endif %}
+
+{# ==================== Welcome image ==================== #}
+{% if module[0]=='welcome' %}
+<section class="settings-panel">
+  <div class="settings-panel-head"><div><h2>صورة الترحيب</h2><p>ارفع صورة تظهر داخل رسالة الترحيب في Discord. الحد الأقصى 5 ميغابايت.</p></div><span class="panel-symbol">🖼️</span></div>
+  {% if settings.get('image_url') %}<img src="{{ settings.get('image_url') }}" alt="صورة الترحيب الحالية" class="welcome-preview">{% endif %}
+  <form method="post" enctype="multipart/form-data" action="/guild/{{ guild.id }}/welcome-image">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="formgrid">
+      <label class="field"><span>اختيار صورة من الجهاز</span>
+        <input type="file" name="image" accept="image/png,image/jpeg,image/gif,image/webp" required>
+        <small>الصيغ المدعومة: PNG و JPG و GIF و WEBP.</small>
+      </label>
+    </div>
+    <div class="actions"><button class="btn" type="submit">رفع الصورة واستخدامها</button></div>
+  </form>
+</section>
+{% endif %}
+
+{# ==================== Logs: 16 events UI ==================== #}
+{% if module[0]=='logs' and log_events is defined %}
+<section class="settings-panel">
+  <div class="settings-panel-head"><div><h2>أنواع السجلات الستة عشر</h2>
+    <p>لكل نوع سجل: تفعيل مستقل + روم مستقل. عند ترك الروم فارغاً يُستخدم الروم الافتراضي بالأسفل.</p>
+  </div><span class="panel-symbol">📋</span></div>
+  <form method="post" action="/guild/{{ guild.id }}/module/logs">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="formgrid">
+      <label class="field"><span>تفعيل نظام السجلات كاملاً</span>
+        <select name="enabled">
+          <option value="on" {% if settings.get('enabled','on')=='on' %}selected{% endif %}>مفعّل</option>
+          <option value="off" {% if settings.get('enabled','on')!='on' %}selected{% endif %}>متوقف</option>
+        </select>
+      </label>
+      <label class="field"><span>الروم الافتراضي للسجلات</span>
+        <select name="channel_id">
+          <option value="">— بدون —</option>
+          {% for c in channels %}<option value="{{ c.id }}" {% if settings.get('channel_id','')|string==c.id %}selected{% endif %}># {{ c.name }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <div class="logs-table">
+      {% for ev in log_events %}
+      <div class="log-event-row">
+        <div class="log-event-name"><span>{{ ev.emoji }}</span> {{ ev.name }}</div>
+        <label class="switch-field"><select name="{{ ev.key }}">
+          <option value="on" {% if ev.enabled %}selected{% endif %}>مفعّل</option>
+          <option value="off" {% if not ev.enabled %}selected{% endif %}>متوقف</option>
+        </select></label>
+        <label class="channel-field"><select name="{{ ev.key }}_channel_id">
+          <option value="">الروم الافتراضي</option>
+          {% for c in channels %}<option value="{{ c.id }}" {% if settings.get(ev.key ~ '_channel_id','')|string==c.id %}selected{% endif %}># {{ c.name }}</option>{% endfor %}
+        </select></label>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="actions"><button class="btn" type="submit">حفظ إعدادات السجلات</button></div>
+  </form>
+</section>
+{% endif %}
+
+{# ==================== Panel publish/delete actions ==================== #}
+{% if module[0] in ['self_roles','colors','reaction_roles'] and panel_roles is defined %}
+<section class="settings-panel">
+  <div class="settings-panel-head"><div>
+    {% if module[0]=='self_roles' %}<h2>رتب اللوحة الذاتية</h2><p>أضف الرتب التي يستطيع الأعضاء أخذها مع اسم ظاهر ووصف لكل رتبة، ثم انشر أو حدّث اللوحة.</p>{% endif %}
+    {% if module[0]=='colors' %}<h2>الرتب الملونة</h2><p>اختر الرتب الملونة وحدد اسماً وإيموجياً لكل لون. العضو يختار لوناً ويُزال السابق حسب الإعداد.</p>{% endif %}
+    {% if module[0]=='reaction_roles' %}<h2>أزواج التفاعل والرتبة</h2><p>حدد إيموجي ورتبة لكل زوج؛ عند النشر يضيف البوت التفاعلات تلقائياً.</p>{% endif %}
+  </div><span class="panel-symbol">{{ module[2] }}</span></div>
+
+  {% if panel_roles %}
+  <div class="data-table">
+    <div class="data-row head"><span>#</span><span>الرتبة الحالية</span><span>الاسم الظاهر</span><span>الإيموجي</span></div>
+    {% for e in panel_roles %}
+    <div class="data-row"><span>{{ loop.index }}</span>
+      <span>{% if e.role %}<span class="role-dot" style="background:{{ e.role.color }}"></span>@ {{ e.role.name }}{% else %}<span class="pill warn">رتبة محذوفة</span>{% endif %}</span>
+      <span>{{ e.get('label') or e.get('name') or '—' }}</span><span>{{ e.get('emoji') or '—' }}</span></div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">لم تُضف أي رتبة بعد — استخدم مدير القائمة في نموذج الإعدادات بالأسفل.</p>{% endif %}
+
+  <div class="actions panel-actions">
+    <form method="post" action="/guild/{{ guild.id }}/publish-{{ module[0] if module[0] != 'reaction_roles' else 'reaction-roles' }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn" type="submit">📢 نشر اللوحة في Discord / تحديثها</button></form>
+    {% if settings.get('published_message_id') %}<span class="pill ok">اللوحة منشورة</span>
+    {% else %}<span class="pill warn">اللوحة غير منشورة بعد</span>{% endif %}
+    {% if settings.get('published_message_id') %}
+    <form method="post" action="/guild/{{ guild.id }}/delete-panel/{{ module[0] }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn danger" type="submit">حذف رسالة اللوحة</button></form>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{# ==================== Custom commands list ==================== #}
+{% if module[0]=='custom_commands' and commands is defined %}
+<section class="settings-panel">
+  <div class="settings-panel-head"><div><h2>الأوامر المعرفة حالياً ({{ commands|length }})</h2>
+    <p>الأعضاء يستدعونها بالبادئة المحددة في إعدادات السيرفر (افتراضياً !). عدّل القائمة من نموذج الإعدادات بالأسفل.</p>
+  </div><span class="panel-symbol">⌨️</span></div>
+  {% if commands %}
+  <div class="data-table">
+    <div class="data-row head"><span>الأمر</span><span>الرد</span><span>Embed</span></div>
+    {% for c in commands %}
+    <div class="data-row"><span><code>!{{ c.name }}</code></span><span>{{ c.response[:100] }}</span><span>{{ '✅' if c.embed=='on' else '—' }}</span></div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">لا توجد أوامر مخصصة بعد.</p>{% endif %}
+</section>
+{% endif %}
+
+{# ==================== Moderator warnings ==================== #}
+{% if module[0]=='moderator' and warnings is defined %}
+<section class="settings-panel">
+  <div class="settings-panel-head"><div><h2>سجل التحذيرات</h2>
+    <p>أحدث {{ warnings|length }} تحذيراً من إجمالي {{ warnings_total }}. الأوامر داخل Discord: /warn · /warnings · /clear_warnings · /mute · /unmute · /kick · /ban · /clear</p>
+  </div><span class="panel-symbol">⚠️</span></div>
+  {% if warnings %}
+  <div class="data-table">
+    <div class="data-row head"><span>#</span><span>العضو</span><span>المشرف</span><span>السبب</span><span>التاريخ</span></div>
+    {% for w in warnings %}
+    <div class="data-row"><span>{{ w.id }}</span><span>{{ w.user }}</span><span>{{ w.moderator }}</span><span>{{ w.reason[:120] }}</span><span>{{ w.created[:19].replace('T',' ') }}</span></div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">لا توجد تحذيرات مسجلة في هذا السيرفر.</p>{% endif %}
+</section>
+{% endif %}
+
+{# ==================== Giveaways ==================== #}
+{% if module[0]=='giveaways' and giveaways is defined %}
+<section class="settings-panel">
+  <div class="settings-panel-head"><div><h2>المسابقات</h2>
+    <p>ابدأ المسابقات داخل Discord بأمر /giveaway start، و/أو أنهِ مسابقة نشطة من هنا.</p>
+  </div><span class="panel-symbol">🎉</span></div>
+  {% if giveaways %}
+  <div class="data-table">
+    <div class="data-row head"><span>#</span><span>الجائزة</span><span>القناة</span><span>الفائزون</span><span>الحالة</span><span>إجراء</span></div>
+    {% for g in giveaways %}
+    <div class="data-row">
+      <span>{{ g.id }}</span><span>{{ g.prize[:60] }}</span><span>{{ g.channel }}</span><span>{{ g.winners }}</span>
+      <span>{% if g.status=='active' %}<span class="pill ok">نشطة</span>{% else %}<span class="pill">منتهية</span>{% endif %}</span>
+      <span>{% if g.status=='active' %}
+        <form method="post" action="/guild/{{ guild.id }}/giveaway/{{ g.id }}/end"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn danger small" type="submit">إنهاء وسحب</button></form>
+      {% else %}—{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">لا توجد مسابقات بعد. ابدأ بأمر /giveaway start داخل Discord.</p>{% endif %}
+</section>
+{% endif %}
+
+{# ==================== Suggestions ==================== #}
+{% if module[0]=='suggestions' and suggestions is defined %}
+<section class="settings-panel">
+  <div class="settings-panel-head"><div><h2>أحدث الاقتراحات</h2>
+    <p>التقييم يتم داخل Discord عبر أزرار القبول والرفض على رسالة الاقتراح.</p>
+  </div><span class="panel-symbol">💡</span></div>
+  <p class="muted">⏳ قيد المراجعة: {{ suggestion_counts.get('pending', 0) }} · ✅ مقبولة: {{ suggestion_counts.get('accepted', 0) }} · ❌ مرفوضة: {{ suggestion_counts.get('rejected', 0) }}</p>
+  {% if suggestions %}
+  <div class="data-table">
+    <div class="data-row head"><span>#</span><span>الكاتب</span><span>النص</span><span>الحالة</span></div>
+    {% for s in suggestions %}
+    <div class="data-row"><span>{{ s.id }}</span><span>{{ s.author }}</span><span>{{ s.content[:100] }}</span>
+      <span>{% if s.status=='pending' %}⏳{% elif s.status=='accepted' %}✅{% else %}❌{% endif %}</span></div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">لا توجد اقتراحات بعد. الأعضاء يرسلونها بأمر /suggest.</p>{% endif %}
+</section>
+{% endif %}
+
+{# ==================== Setup server ==================== #}
+{% if module[0]=='setup_server' and managed is defined %}
+<section class="settings-panel">
+  <div class="settings-panel-head"><div><h2>قوالب إنشاء السيرفر</h2>
+    <p>الأوامر داخل Discord: <code>/setup</code> للبناء · <code>/setup-restart</code> لإعادة البناء بتأكيد المالك · <code>/setup-backup</code> · <code>/setup-restore</code></p>
+  </div><span class="panel-symbol">🏗️</span></div>
+  <div class="template-cards">
+    {% for key, label in templates.items() %}
+    <div class="template-card"><b>{{ label }}</b><span>يبني الرتب والتصنيفات والرومات والصلاحيات كاملة</span></div>
+    {% endfor %}
+  </div>
+  <p class="muted">العناصر المُدارة من البوت في هذا السيرفر: {{ managed.get('category', 0) }} تصنيف · {{ managed.get('channel', 0) }} روم — فقط هذه تُحذف عند إعادة البناء وبعد تأكيد المالك.</p>
+  {% if backups %}
+  <h3>النسخ الاحتياطية المحفوظة</h3>
+  <ul class="backup-list">{% for b in backups %}<li><code>{{ b }}</code></li>{% endfor %}</ul>
+  {% else %}<p class="muted">لا توجد نسخ احتياطية بعد. استخدم /setup-backup داخل Discord.</p>{% endif %}
+</section>
+{% endif %}
+
+{# ==================== Embed publish ==================== #}
+{% if module[0]=='embed' %}
+<section class="settings-panel">
+  <div class="settings-panel-head"><div><h2>نشر رسالة Embed</h2>
+    <p>املأ الحقول بالأسفل واحفظها ثم اضغط نشر لتُرسل الرسالة للقناة المحددة.</p>
+  </div><span class="panel-symbol">📝</span></div>
+  <form method="post" action="/guild/{{ guild.id }}/publish-embed"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="actions"><button class="btn" type="submit">📢 نشر الرسالة في القناة المحددة</button></div>
+  </form>
+</section>
+{% endif %}
+
+{# ==================== Ticket panel publish ==================== #}
+{% if module[0]=='status_ticket' %}
+<section class="settings-panel">
+  <div class="settings-panel-head"><div><h2>نشر لوحة التذاكر</h2>
+    <p>بعد تحديد قناة اللوحة وحفظ الإعدادات، اضغط لنشر قائمة أنواع التذاكر في القناة.</p>
+  </div><span class="panel-symbol">🎫</span></div>
+  <form method="post" action="/guild/{{ guild.id }}/publish-ticket-panel"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="actions"><button class="btn" type="submit">نشر لوحة التذاكر في Discord</button></div>
+  </form>
+</section>
+{% endif %}
+
+{# ==================== Generic settings form (يشمل المدراء داخل النموذج) ==================== #}
+{% if module[0]!='logs' %}
+<section class="settings-panel">
+  <div class="settings-panel-head"><div><h2>إعدادات {{ module[1] }}</h2>
+    <p>عدّل الخيارات ثم احفظ التغييرات لتطبيقها على هذا السيرفر مباشرة.</p></div>
+    <span class="panel-symbol">{{ module[2] }}</span></div>
+  <form method="post" action="/guild/{{ guild.id }}/module/{{ module[0] }}" id="module-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="formgrid">
+    {% for field in module[5] %}
+      {% if module[0]=='status_ticket' and field[0]=='ticket_types_json' %}
+      <label class="field wide-field"><span>فئات التذاكر</span>
+        <div class="ticket-type-manager" data-ticket-manager>
+          <p class="muted">أضف أنواع التذاكر وعدّلها واحذفها من هنا. هذه القائمة هي التي ستظهر للأعضاء في Discord.</p>
+          <div class="ticket-type-list" data-ticket-list></div>
+          <div class="actions"><button class="btn secondary" type="button" data-ticket-add>＋ إضافة نوع تذكرة</button></div>
+          <textarea name="ticket_types_json" rows="5" hidden data-ticket-json>{{ settings.get(field[0], field[3]) }}</textarea>
+          <script type="application/json" data-ticket-categories>{{ categories|map(attribute='id')|list|tojson }}</script>
+          <script type="application/json" data-ticket-category-data>{{ categories|map(attribute='name')|list|tojson }}</script>
+          <script type="application/json" data-ticket-roles>{{ roles|map(attribute='id')|list|tojson }}</script>
+          <script type="application/json" data-ticket-role-names>{{ roles|map(attribute='name')|list|tojson }}</script>
+          <small>يمكنك تحديد تصنيف قناة مختلف ورتب دعم وإشعار لكل نوع تذكرة.</small>
+        </div>
+      </label>
+      {% elif module[0]=='self_roles' and field[0]=='self_roles_json' %}
+      <label class="field wide-field"><span>رتب اللوحة الذاتية (أضف/عدّل/احذف)</span>
+        <div class="json-list-manager" data-json-manager="self_roles_json" data-max="25">
+          <div class="items-list" data-items></div>
+          <div class="actions"><button class="btn secondary" type="button" data-add>＋ إضافة رتبة</button></div>
+          <textarea name="self_roles_json" rows="4" hidden data-json>{{ settings.get(field[0], field[3]) }}</textarea>
+        </div>
+      </label>
+      {% elif module[0]=='colors' and field[0]=='colors_json' %}
+      <label class="field wide-field"><span>الرتب الملونة (أضف/عدّل/احذف)</span>
+        <div class="json-list-manager" data-json-manager="colors_json" data-max="25">
+          <div class="items-list" data-items></div>
+          <div class="actions"><button class="btn secondary" type="button" data-add>＋ إضافة لون</button></div>
+          <textarea name="colors_json" rows="4" hidden data-json>{{ settings.get(field[0], field[3]) }}</textarea>
+        </div>
+      </label>
+      {% elif module[0]=='reaction_roles' and field[0]=='reaction_roles_json' %}
+      <label class="field wide-field"><span>أزواج التفاعل والرتبة (أضف/عدّل/احذف)</span>
+        <div class="json-list-manager" data-json-manager="reaction_roles_json" data-max="20">
+          <div class="items-list" data-items></div>
+          <div class="actions"><button class="btn secondary" type="button" data-add>＋ إضافة زوج</button></div>
+          <textarea name="reaction_roles_json" rows="4" hidden data-json>{{ settings.get(field[0], field[3]) }}</textarea>
+        </div>
+      </label>
+      {% elif module[0]=='custom_commands' and field[0]=='commands_json' %}
+      <label class="field wide-field"><span>الأوامر المخصصة (أضف/عدّل/احذف)</span>
+        <div class="json-list-manager" data-json-manager="custom_commands_json" data-max="100">
+          <div class="items-list" data-items></div>
+          <div class="actions"><button class="btn secondary" type="button" data-add>＋ إضافة أمر</button></div>
+          <textarea name="commands_json" rows="4" hidden data-json>{{ settings.get(field[0], field[3]) }}</textarea>
+        </div>
+      </label>
+      {% elif field[2]=='toggle' %}
+      <label class="field"><span>{{ field[1] }}</span>
+        <select name="{{ field[0] }}">
+          <option value="on" {% if settings.get(field[0], field[3])=='on' %}selected{% endif %}>مفعّل</option>
+          <option value="off" {% if settings.get(field[0], field[3])!='on' %}selected{% endif %}>متوقف</option>
+        </select>
+      </label>
+      {% elif field[2]=='channel' %}
+      <label class="field"><span>{{ field[1] }}</span>
+        <select name="{{ field[0] }}">
+          <option value="">— اختر قناة —</option>
+          {% for c in channels %}<option value="{{ c.id }}" {% if settings.get(field[0], field[3])|string==c.id %}selected{% endif %}># {{ c.name }}</option>{% endfor %}
+        </select>
+        <small>اختر قناة نصية موجودة في سيرفرك.</small>
+      </label>
+      {% elif field[2]=='category' %}
+      <label class="field"><span>{{ field[1] }}</span>
+        <select name="{{ field[0] }}">
+          <option value="">— اختر تصنيفاً —</option>
+          {% for c in categories %}<option value="{{ c.id }}" {% if settings.get(field[0], field[3])|string==c.id %}selected{% endif %}>▰ {{ c.name }}</option>{% endfor %}
+        </select>
+      </label>
+      {% elif field[2]=='roles' %}
+      <label class="field wide-field"><span>{{ field[1] }}</span>
+        <select name="{{ field[0] }}" multiple size="6" class="multi-select">
+          {% set selected_roles = settings.get(field[0], field[3])|string %}
+          {% for r in roles %}<option value="{{ r.id }}" {% if r.id in selected_roles.split(',') %}selected{% endif %}>@ {{ r.name }}</option>{% endfor %}
+        </select>
+        <small>تحديد متعدد باستخدام Ctrl أو Shift.</small>
+      </label>
+      {% elif field[2]=='color' %}
+      <label class="field"><span>{{ field[1] }}</span>
+        <input type="color" name="{{ field[0] }}" value="{{ settings.get(field[0], field[3]) }}">
+      </label>
+      {% elif field[2]=='mode' %}
+      <label class="field"><span>{{ field[1] }}</span>
+        <select name="{{ field[0] }}">
+          <option value="buttons" {% if settings.get(field[0], field[3])=='buttons' %}selected{% endif %}>أزرار (تبديل بالنقر)</option>
+          <option value="select" {% if settings.get(field[0], field[3])=='select' %}selected{% endif %}>قائمة منسدلة (مزامنة الاختيار)</option>
+        </select>
+      </label>
+      {% elif field[2]=='punishment' %}
+      <label class="field"><span>{{ field[1] }}</span>
+        <select name="{{ field[0] }}">
+          <option value="timeout" {% if settings.get(field[0], field[3])=='timeout' %}selected{% endif %}>كتم 60 دقيقة (Timeout)</option>
+          <option value="kick" {% if settings.get(field[0], field[3])=='kick' %}selected{% endif %}>طرد من السيرفر (Kick)</option>
+          <option value="ban" {% if settings.get(field[0], field[3])=='ban' %}selected{% endif %}>حظر نهائي (Ban)</option>
+        </select>
+        <small>يُنفَّذ تلقائياً على المخرب عند تجاوز أي حد حماية.</small>
+      </label>
+      {% elif field[2]=='language' %}
+      <label class="field"><span>{{ field[1] }}</span>
+        <select name="{{ field[0] }}">
+          <option value="ar" {% if settings.get(field[0], field[3])=='ar' %}selected{% endif %}>العربية</option>
+          <option value="en" {% if settings.get(field[0], field[3])=='en' %}selected{% endif %}>English</option>
+        </select>
+      </label>
+      {% elif field[2]=='timezone' %}
+      <label class="field"><span>{{ field[1] }}</span>
+        <select name="{{ field[0] }}">
+          {% for tz in ['Europe/Stockholm','Europe/London','UTC','Europe/Berlin','Asia/Riyadh','Asia/Dubai','Africa/Cairo','Asia/Baghdad'] %}
+          <option value="{{ tz }}" {% if settings.get(field[0], field[3])==tz %}selected{% endif %}>{{ tz }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% elif field[2]=='textarea' %}
+      <label class="field wide-field"><span>{{ field[1] }}</span>
+        <textarea name="{{ field[0] }}" rows="4">{{ settings.get(field[0], field[3]) }}</textarea>
+        {% if field[0] in ['message','goodbye_message','panel_description'] %}<small>المتغيرات المدعومة: {user} و {server} و {memberCount}.</small>{% endif %}
+      </label>
+      {% elif field[2]=='number' %}
+      <label class="field"><span>{{ field[1] }}</span>
+        <input type="number" name="{{ field[0] }}" min="0" value="{{ settings.get(field[0], field[3]) }}">
+      </label>
+      {% else %}
+      <label class="field"><span>{{ field[1] }}</span>
+        <input type="text" name="{{ field[0] }}" value="{{ settings.get(field[0], field[3]) }}">
+        <small>يُحفظ ضمن إعدادات هذا السيرفر فقط.</small>
+      </label>
+      {% endif %}
+    {% endfor %}
+    </div>
+    <div class="actions">
+      <button class="btn" type="submit">حفظ الإعدادات</button>
+      <a class="btn secondary" href="/guild/{{ guild.id }}/modules">رجوع للأنظمة</a>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<section class="settings-panel connection-panel">
+  <h2>حالة الربط</h2>
+  <p>{% if module[3]=='active' %}هذا النظام مربوط فعلياً بوظائف البوت وقاعدة البيانات وDiscord API. بعض العمليات تتطلب صلاحيات Discord مناسبة (مثل Manage Roles للرتب).{% elif module[3]=='external' %}هذا النظام يحتاج حساباً أو مفتاح API من مزود خدمة خارجي ولا يعمل بدونها.{% else %}الإعدادات محفوظة لكن هذا النظام لم يُربط بالبوت بعد.{% endif %}</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script type="application/json" data-manager-roles>{{ roles|tojson }}</script>
+<script>
+/* مدير قوائم JSON العام: الرتب الذاتية، الألوان، التفاعلات، الأوامر المخصصة */
+(() => {
+  const CONFIG = {
+    self_roles_json: {entry: () => ({role_id:"",label:"",description:"",emoji:""}),
+      fields: [
+        {key:"role_id", label:"الرتبة", type:"select", options:"roles"},
+        {key:"label", label:"الاسم الظاهر", type:"text"},
+        {key:"description", label:"الوصف (يظهر في القائمة)", type:"text"},
+        {key:"emoji", label:"إيموجي (اختياري)", type:"text"}]},
+    colors_json: {entry: () => ({role_id:"",name:"",emoji:""}),
+      fields: [
+        {key:"role_id", label:"الرتبة الملونة", type:"select", options:"roles"},
+        {key:"name", label:"اسم اللون", type:"text"},
+        {key:"emoji", label:"إيموجي (اختياري)", type:"text"}]},
+    reaction_roles_json: {entry: () => ({emoji:"",role_id:"",label:""}),
+      fields: [
+        {key:"emoji", label:"الإيموجي", type:"text"},
+        {key:"role_id", label:"الرتبة", type:"select", options:"roles"},
+        {key:"label", label:"اسم ظاهر (اختياري)", type:"text"}]},
+    custom_commands_json: {entry: () => ({name:"",response:"",embed:"off"}),
+      fields: [
+        {key:"name", label:"اسم الأمر (حروف إنجليزية وأرقام)", type:"text"},
+        {key:"response", label:"نص الرد", type:"textarea"},
+        {key:"embed", label:"الرد كـ Embed؟", type:"select", options:[["on","نعم"],["off","لا"]]}]},
+  };
+  let ROLES = [];
+  try { ROLES = JSON.parse(document.querySelector('[data-manager-roles]').textContent); } catch (e) {}
+  document.querySelectorAll('[data-json-manager]').forEach(manager => {
+    const key = manager.dataset.jsonManager, conf = CONFIG[key]; if (!conf) return;
+    const form = manager.closest('form');
+    const list = manager.querySelector('[data-items]');
+    const hidden = manager.querySelector('[data-json]');
+    let items = []; try { items = JSON.parse(hidden.value || '[]'); } catch (e) { items = []; }
+    const make = (tag, cls) => { const el = document.createElement(tag); if (cls) el.className = cls; return el; };
+    function sync() {
+      items = Array.from(list.querySelectorAll('.ticket-type-card')).map(card => {
+        const obj = {};
+        conf.fields.forEach(f => {
+          const el = card.querySelector(`[data-key="${f.key}"]`);
+          obj[f.key] = el ? el.value : "";
+        });
+        return obj;
+      });
+      hidden.value = JSON.stringify(items);
+    }
+    function render() {
+      list.replaceChildren();
+      items.forEach((item, index) => {
+        const card = make('div', 'ticket-type-card');
+        const head = make('div', 'ticket-type-card-head');
+        head.append(make('strong', '', `العنصر ${index + 1}`));
+        const remove = make('button', 'ticket-remove', 'حذف');
+        remove.type = 'button';
+        remove.addEventListener('click', () => { items.splice(index, 1); render(); sync(); });
+        head.append(remove); card.append(head);
+        const grid = make('div', 'ticket-type-grid');
+        conf.fields.forEach(f => {
+          const wrap = make('label');
+          wrap.append(make('span', '', f.label));
+          let el;
+          if (f.type === 'select' && f.options === 'roles') {
+            el = make('select');
+            const empty = make('option'); empty.value = ''; empty.textContent = '— اختر رتبة —'; el.append(empty);
+            ROLES.forEach(r => { const o = make('option'); o.value = r.id; o.textContent = '@ ' + r.name; el.append(o); });
+            el.value = item[f.key] || '';
+          } else if (f.type === 'select') {
+            el = make('select');
+            f.options.forEach(([v, t]) => { const o = make('option'); o.value = v; o.textContent = t; el.append(o); });
+            el.value = item[f.key] || 'off';
+          } else if (f.type === 'textarea') {
+            el = make('textarea'); el.rows = 3; el.value = item[f.key] || '';
+          } else {
+            el = make('input'); el.type = 'text'; el.value = item[f.key] || '';
+          }
+          el.dataset.key = f.key;
+          el.addEventListener('input', sync);
+          wrap.append(el); grid.append(wrap);
+        });
+        card.append(grid); list.append(card);
+      });
+    }
+    manager.querySelector('[data-add]').addEventListener('click', () => {
+      if (items.length >= parseInt(manager.dataset.max || '25')) { alert('تم الوصول للحد الأقصى'); return; }
+      items.push(conf.entry()); render(); sync();
+    });
+    if (form) form.addEventListener('submit', sync);
+    render();
+  });
+})();
+</script>
+<script>
+/* مدير أنواع التذاكر */
+(() => {
+  const manager = document.querySelector('[data-ticket-manager]'); if (!manager) return;
+  const form = manager.closest('form'), list = manager.querySelector('[data-ticket-list]'),
+        hidden = manager.querySelector('[data-ticket-json]');
+  const read = (sel) => { try { return JSON.parse(manager.querySelector(sel).textContent); } catch (e) { return []; } };
+  let items = []; try { items = JSON.parse(hidden.value || '[]'); } catch (e) { items = []; }
+  const catIds = read('[data-ticket-categories]'), catNames = read('[data-ticket-category-data]');
+  const roleIds = read('[data-ticket-roles]'), roleNames = read('[data-ticket-role-names]');
+  const make = (tag, attrs = {}, text = '') => { const el = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => { if (k === 'class') el.className = v; else el.setAttribute(k, v); }); if (text) el.textContent = text; return el; };
+  function field(card, label, key, value, wide = false, kind = 'input') {
+    const wrap = make('label', wide ? {class: 'wide'} : {}); wrap.append(make('span', {}, label));
+    const el = kind === 'textarea' ? make('textarea', {'data-key': key}) : make('input', {type: 'text', 'data-key': key});
+    el.value = value ?? ''; wrap.append(el); card.append(wrap); return el;
+  }
+  function selectField(card, label, key, ids, names, selected, multiple = false) {
+    const wrap = make('label'); wrap.append(make('span', {}, label));
+    const sel = make('select', {'data-key': key}); if (multiple) sel.multiple = true;
+    if (!multiple) sel.append(make('option', {value: ''}, '— استخدم الإعداد الافتراضي —'));
+    ids.forEach((id, i) => { const opt = make('option', {value: String(id)}, names[i] || String(id)); if ((multiple ? (selected || []).map(String).includes(String(id)) : String(selected || '') === String(id))) opt.selected = true; sel.append(opt); });
+    wrap.append(sel); card.append(wrap); return sel;
+  }
+  function render() {
+    list.replaceChildren();
+    items.forEach((item, index) => {
+      const card = make('div', 'ticket-type-card'), head = make('div', 'ticket-type-card-head');
+      head.append(make('strong', {}, `نوع التذكرة ${index + 1}`));
+      const remove = make('button', 'ticket-remove', 'حذف النوع'); remove.addEventListener('click', () => { items.splice(index, 1); render(); }); head.append(remove); card.append(head);
+      const grid = make('div', 'ticket-type-grid');
+      field(grid, 'اسم الفئة الظاهر للأعضاء', 'label', item.label || 'تذكرة جديدة');
+      field(grid, 'المفتاح الداخلي (إنجليزي)', 'key', item.key || `ticket_${index + 1}`);
+      field(grid, 'الإيموجي', 'emoji', item.emoji || '🎫');
+      selectField(grid, 'تصنيف Discord لهذه التذكرة', 'category_id', catIds, catNames, item.category_id || '');
+      selectField(grid, 'رتب فريق الدعم', 'staff_role_ids', roleIds, roleNames, item.staff_role_ids || [], true);
+      selectField(grid, 'رتب يتم تنبيهها عند فتح التذكرة', 'notify_role_ids', roleIds, roleNames, item.notify_role_ids || [], true);
+      field(grid, 'وصف مختصر يظهر في قائمة الاختيار', 'description', item.description || '', true);
+      field(grid, 'رسالة الترحيب داخل التذكرة', 'message', item.message || 'أهلاً بك! اشرح طلبك هنا.', true, 'textarea');
+      card.append(grid); list.append(card);
+    });
+  }
+  manager.querySelector('[data-ticket-add]').addEventListener('click', () => {
+    if (items.length >= 25) { alert('الحد الأقصى 25 نوع تذكرة'); return; }
+    items.push({key: `ticket_${Date.now().toString(36)}`, label: 'تذكرة جديدة', emoji: '🎫', description: '', category_id: '', staff_role_ids: [], notify_role_ids: [], message: 'أهلاً بك! اشرح طلبك هنا.'}); render();
+  });
+  form.addEventListener('submit', () => {
+    items = Array.from(list.querySelectorAll('.ticket-type-card')).map(card => {
+      const get = k => card.querySelector(`[data-key="${k}"]`);
+      return {key: get('key').value.trim(), label: get('label').value.trim(), emoji: get('emoji').value.trim(),
+        category_id: get('category_id').value, staff_role_ids: Array.from(get('staff_role_ids').selectedOptions).map(o => o.value),
+        notify_role_ids: Array.from(get('notify_role_ids').selectedOptions).map(o => o.value),
+        description: get('description').value.trim(), message: get('message').value};
+    });
+    hidden.value = JSON.stringify(items);
+  });
+  render();
+})();
+</script>
+{% endblock %}

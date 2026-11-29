@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}الترحيب & المغادرة — {{ guild.name }}{% endblock %}
+{% block xgdata %}{{ xg_json | safe }}{% endblock %}
+{% block content %}
+{{ m.page_head("الترحيب & المغادرة", "👋", "رسائل وصور الترحيب عند دخول الأعضاء ورسائل المغادرة عند خروجهم",
+   m.master_toggle(guild.id, "welcome", settings.enabled == "on"),
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← الترحيب & المغادرة') }}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/welcome" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">✉️ رسائل الترحيب والمغادرة</div>
+      <span class="p-card-hint">أوامر المتغيرات: {user} منشن العضو · {server} اسم السيرفر · {memberCount} عدد الأعضاء</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_toggle("send_message", "إرسال رسالة عند دخول عضو", "رسالة نصية ترحب بالعضو الجديد في قناة الترحيب", settings.send_message) }}
+      {{ m.row_select("channel_id", "قناة الترحيب", "الروم الذي تُرسل فيه رسائل الترحيب", settings.channel_id, channels, "— اختر القناة —") }}
+      {{ m.row_textarea("message", "نص رسالة الترحيب", "يدعم {user} و {server} و {memberCount}", settings.message, 3) }}
+      {{ m.row_color("embed_color", "لون رسالة الترحيب", "لون شريط الرسالة المنسقة في ديسكورد", settings.embed_color) }}
+      {{ m.row_toggle("goodbye_enabled", "إرسال رسالة عند خروج عضو", "رسالة وداع عندما يغادر عضو السيرفر", settings.goodbye_enabled) }}
+      {{ m.row_select("goodbye_channel_id", "قناة المغادرة", "الروم الذي تُرسل فيه رسائل الوداع", settings.goodbye_channel_id, channels, "— اختر القناة —") }}
+      {{ m.row_textarea("goodbye_message", "نص رسالة المغادرة", "يدعم {user} و {server}", settings.goodbye_message, 2) }}
+    </div>
+  </div>
+
+  {# إعدادات صورة الترحيب — بنمط ProBot #}
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">🖼️ صورة الترحيب المولدة</div>
+      <span class="p-card-hint">تُبنى تلقائياً لكل عضو جديد بنفس أسلوب ProBot</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_toggle("send_image", "إرسال صورة عند دخول عضو", "صورة احترافية فيها صورة العضو واسم السيرفر وترتيب العضو", settings.send_image) }}
+      <div class="p-row">
+        <div class="p-row-main">
+          <div class="p-row-title">قالب الخلفية</div>
+          <div class="p-row-hint">أربعة قوالب متدرجة جاهزة — أو ارفع خلفية خاصة بك بالأسفل</div>
+        </div>
+        <div class="p-row-actions">
+          <div class="tpl-row">
+            {% for key, name, hexv in [("aurora", "Aurora", "#7C3AED"), ("sunset", "Sunset", "#F97316"), ("emerald", "Emerald", "#34D399"), ("midnight", "Midnight", "#5865F2")] %}
+            <label class="tpl-item {% if settings.img_template == key %}active{% endif %}" title="{{ name }}">
+              <input type="radio" name="img_template" value="{{ key }}" style="display:none" {% if settings.img_template == key %}checked{% endif %}>
+              <div class="tpl-grad grad-{{ key }}"></div>
+              <div class="tpl-name">{{ name }}</div>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {{ m.row_text("img_text", "النص داخل الصورة", "إنجليزي — يدعم {server} و {user} و {memberCount}", settings.img_text) }}
+      {{ m.row_toggle("show_avatar", "إظهار صورة العضو داخل الصورة", "تظهر داخل دائرة بحلقة بيضاء بنمط ProBot", settings.show_avatar) }}
+      {{ m.row_toggle("show_count", "إظهار ترتيب العضو (You are member #N)", "يظهر أسفل اسم العضو داخل الصورة", settings.show_count) }}
+      <div class="p-row">
+        <div class="p-row-main">
+          <div class="p-row-title">معاينة حية</div>
+          <div class="p-row-hint">تتحدث فوراً عند تغيير القالب أو النص — هذه هي الصورة نفسها التي ستُرسل في ديسكورد</div>
+        </div>
+      </div>
+      <div style="padding:6px 18px 16px">
+        <img id="welcomePreviewImg" src="/guild/{{ guild.id }}/welcome-preview?template={{ settings.img_template }}&text={{ settings.img_text | urlencode }}&t={{ range(100000) | random }}" alt="معاينة صورة الترحيب"
+             style="border-radius:14px;border:1px solid var(--line);max-width:520px;display:block">
+      </div>
+    </div>
+  </div>
+</form>
+
+{# رفع خلفية مخصصة — حفظ فوري #}
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">⬆️ خلفية مخصصة (اختياري)</div>
+    {% if settings.image_url %}<span class="badge green">مرفوعة حالياً</span>{% endif %}
+  </div>
+  <div class="p-card-body">
+    <div class="p-row">
+      <div class="p-row-main">
+        <div class="p-row-title">رفع صورة خلفية</div>
+        <div class="p-row-hint">PNG أو JPG حتى 5 ميغابايت — عند رفعها تُستخدم بدلاً من القوالب الجاهزة، ولإزالتها اختر "بدون خلفية"</div>
+      </div>
+      <div class="p-row-actions">
+        <form method="post" action="/guild/{{ guild.id }}/welcome-image" enctype="multipart/form-data" data-ajax style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="file" name="image" accept="image/png,image/jpeg,image/gif,image/webp" required
+                 style="color:var(--muted);font-size:12px">
+          <button class="p-btn primary sm" type="submit">رفع الخلفية</button>
+        </form>
+        {% if settings.image_url %}
+        <form method="post" action="/guild/{{ guild.id }}/welcome-image-clear" data-ajax data-confirm="هل تريد إزالة الخلفية المرفوعة؟ ستعود القوالب الجاهزة." style="display:inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="p-btn ghost sm" type="submit">إزالة الخلفية</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{# معاينة رسالة ديسكورد #}
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">👁️ معاينة رسالة ديسكورد</div>
+    <span class="p-card-hint">كيف ستظهر رسالة الترحيب للأعضاء</span>
+  </div>
+  <div class="p-card-body" style="padding:16px 18px">
+    <div class="discord-preview">
+      <img class="dp-ava" src="{% if guild.icon %}{{ guild.icon.url }}{% else %}https://cdn.discordapp.com/embed/avatars/0.png{% endif %}" alt="">
+      <div style="flex:1;min-width:0">
+        <div class="dp-name">XG ROB RUN <span class="bot-tag">BOT</span> <span style="font-size:10px;color:var(--muted-2)">اليوم</span></div>
+        <div class="dp-text">@NewMember</div>
+        <div class="dp-embed" id="pv-embed" style="border-inline-start-color: {{ settings.embed_color }}">
+          <div class="dp-text" id="pv-welcome-text">{{ settings.message }}</div>
+          {% if settings.image_url or settings.send_image == "on" %}
+          <img src="{% if settings.image_url %}{{ settings.image_url }}{% else %}/guild/{{ guild.id }}/welcome-preview?template={{ settings.img_template }}&t={{ range(100000) | random }}{% endif %}" alt="">
+          {% endif %}
+        </div>
+        {% if guild.icon %}
+        <div class="dp-foot"><img src="{{ guild.icon.url }}" alt="">{{ guild.name }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+  xgBindWelcomePreview("{{ guild.id }}");
+  xgBindWelcomeText();
+  // تحديث القالب النشط عند تغيير الراديو
+  document.querySelectorAll('input[name="img_template"]').forEach(function (r) {
+    r.addEventListener("change", function () {
+      document.querySelectorAll(".tpl-item").forEach(function (t) { t.classList.remove("active"); });
+      r.closest(".tpl-item").classList.add("active");
+    });
+  });
+  });
+</script>
+{% endblock %}

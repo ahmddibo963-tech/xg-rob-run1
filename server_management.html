@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}إعدادات السيرفر المتقدمة — {{ guild.name }}{% endblock %}
+{% block content %}
+{{ m.page_head("إعدادات السيرفر المتقدمة", "⚙️", "البادئة واللغة والمنطقة الزمنية واللون الافتراضي وسجل اللوحة وأوامر بناء السيرفر",
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← إعدادات متقدمة') }}
+
+{% if request.query_params.get('wiped') %}
+<div class="notice success">
+  🗑️ تم تنفيذ الحذف الانتقائي بنجاح — انحذف <b>{{ request.query_params.get('count') }}</b> عنصر
+  {% if request.query_params.get('kept') and request.query_params.get('kept') != '0' %}
+  (و{{ request.query_params.get('kept') }} عنصر محمي ما انحذف)
+  {% endif %}
+  {% if request.query_params.get('backup') %}
+  — النسخة الاحتياطية: <code dir="ltr">{{ request.query_params.get('backup') }}</code>
+  {% endif %}
+</div>
+{% endif %}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/server_management" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+
+  <div class="p-card">
+    <div class="p-card-head"><div class="p-card-title">🔧 الإعدادات العامة للبوت</div></div>
+    <div class="p-card-body">
+      {{ m.row_text("prefix", "بادئة الأوامر المخصصة", "تُستخدم مع الأوامر المخصصة (مثال: !rules)", settings.prefix, "!") }}
+      {{ m.row_select("language", "لغة ردود البوت", "لغة الرسائل التلقائية للبوت", settings.language,
+                      [{"id": "ar", "name": "العربية 🇸🇦"}, {"id": "en", "name": "English 🇬🇧"}], "العربية") }}
+      {{ m.row_select("timezone", "المنطقة الزمنية", "تُستخدم في المسابقات والسجلات", settings.timezone,
+                      [{"id": "Europe/Stockholm", "name": "ستوكهولم"},
+                       {"id": "Europe/London", "name": "لندن"},
+                       {"id": "Europe/Berlin", "name": "برلين"},
+                       {"id": "UTC", "name": "UTC"},
+                       {"id": "Asia/Riyadh", "name": "الرياض"},
+                       {"id": "Asia/Dubai", "name": "دبي"},
+                       {"id": "Africa/Cairo", "name": "القاهرة"},
+                       {"id": "Asia/Baghdad", "name": "بغداد"}], "ستوكهولم") }}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head"><div class="p-card-title">✨ اللون الافتراضي (Quality)</div></div>
+    <div class="p-card-body">
+      {{ m.row_color("quality_embed_color", "لون Embed الافتراضي", "لون كل رسائل البوت العامة في هذا السيرفر", quality_settings.embed_color) }}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head"><div class="p-card-title">🖥️ سجل لوحة التحكم</div></div>
+    <div class="p-card-body">
+      {{ m.row_toggle("panel_logs_enabled", "تفعيل سجل اللوحة", "عند إيقافه لا تُسجل أي تغييرات تجريها من اللوحة", panel_logs_settings.enabled) }}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">🏗️ أوامر بناء السيرفر (Server Setup)</div>
+      <span class="p-card-hint">ملك السيرفر يستخدم أوامر البناء دائماً — أضف معرّفات آخرين إذا أردت</span>
+    </div>
+    <div class="p-card-body">
+      {{ m.row_text("setup_authorized_user_ids", "معرّفات مستخدمين مصرح لهم", "IDs مفصولة بفواصل — غير مالك السيرفر", setup_settings.authorized_user_ids, "123456789, 987654321") }}
+    </div>
+  </div>
+</form>
+
+<div class="two-col">
+  <div class="p-card">
+    <div class="p-card-head">
+      <div class="p-card-title">📦 نسخ السيرفر المحفوظة</div>
+      <span class="badge blurple">{{ managed.category }} تصنيف · {{ managed.channel }} روم</span>
+    </div>
+    <div class="p-card-body" style="padding:0">
+      {% if backups %}
+      <table class="xg-table">
+        <tbody>
+          {% for b in backups %}
+          <tr><td class="small"><b>{{ b.name }}</b></td>
+              <td class="small muted" dir="ltr">{{ b.created[:16].replace("T", " ") if b.created else "—" }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="editor-empty">لا توجد نسخ محفوظة — استخدم أمر /server-save من ديسكورد لإنشاء نسخة</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="p-card">
+    <div class="p-card-head"><div class="p-card-title">🏗️ قوالب البناء الجاهزة</div></div>
+    <div class="p-card-body" style="padding:12px 14px">
+      <div class="flex-center">
+        {% for key, name in templates.items() %}
+        <span class="badge blurple">{{ name }}</span>
+        {% endfor %}
+      </div>
+      <div class="p-row-hint" style="padding-top:10px">استخدم أمر <span class="cmd-chip">/server-build</span> من ديسكورد لبناء السيرفر كاملاً حسب قالب جاهز — التصنيفات والرومات والرتب تُنشأ تلقائياً.</div>
+    </div>
+  </div>
+</div>
+
+<div class="p-card" id="wipeZone" style="border-color:#f23a3a55">
+  <div class="p-card-head">
+    <div class="p-card-title">🗑️ الحذف الانتقائي — اختر شنو تريد ينحذف من الكوميونتي</div>
+    <span class="badge" style="background:#f23a3a;color:#fff">منطقة حساسة</span>
+  </div>
+  <div class="p-card-body">
+    <div class="p-row-hint" style="padding-bottom:12px">
+      اضغط الزر اللي يطابق شي تريد تحذفه: رومات صوتية أو رومات كتابية أو فئات فاضية أو رتب —
+      <b>كل زر يحذف بس نوع واحد</b> وما يمس الباقي.
+      قبل أي حذف ينحفظ <b>نسخة احتياطية تلقائية</b> ترجعها بأمر <span class="cmd-chip">/setup-restore</span>،
+      وبعد الحذف استخدم <span class="cmd-chip">/setup</span> حتى يبني الديسكورد العربي من جديد.
+      <br>⛔ ما ينحذف أبداً: رتبة <b dir="ltr">@everyone</b> ورتب البوتات (المحمية) ورتبة البوت نفسه والرتب اللي فوق رتبته.
+    </div>
+    <div class="flex-center" style="gap:10px;flex-wrap:wrap">
+      <form method="post" action="/guild/{{ guild.id }}/wipe-selective" class="wipe-form"
+            data-confirm="⚠️ راح تنحذف نهائياً {{ wipe_counts.voice }} روم صوتي من السيرفر.
+
+• قبل الحذف تنحفظ نسخة احتياطية تلقائية
+• الرومات الكتابية والفئات والرتب ما تمس
+• العملية نهائية وما تنرجع إلا بالنسخة الاحتياطية
+
+هل أنت متأكد؟">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="kind" value="voice">
+        <button class="p-btn danger sm" type="submit"
+                {% if wipe_counts.voice == 0 or not wipe_counts.can_channels %}
+                disabled title="ما فيه رومات صوتية — أو البوت بدون صلاحية Manage Channels"
+                {% endif %}>🔊 حذف الرومات الصوتية ({{ wipe_counts.voice }})</button>
+      </form>
+
+      <form method="post" action="/guild/{{ guild.id }}/wipe-selective" class="wipe-form"
+            data-confirm="⚠️ راح تنحذف نهائياً {{ wipe_counts.text }} روم كتابي من السيرفر.
+
+• قبل الحذف تنحفظ نسخة احتياطية تلقائية
+• لوحات التذاكر والرتب المنشورة بهاي الرومات تروح وياها
+• العملية نهائية وما تنرجع إلا بالنسخة الاحتياطية
+
+هل أنت متأكد؟">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="kind" value="text">
+        <button class="p-btn danger sm" type="submit"
+                {% if wipe_counts.text == 0 or not wipe_counts.can_channels %}
+                disabled title="ما فيه رومات كتابية — أو البوت بدون صلاحية Manage Channels"
+                {% endif %}>💬 حذف الرومات الكتابية ({{ wipe_counts.text }})</button>
+      </form>
+
+      <form method="post" action="/guild/{{ guild.id }}/wipe-selective" class="wipe-form"
+            data-confirm="⚠️ راح تنحذف نهائياً {{ wipe_counts.cats_empty }} فئة فاضية (فئة بدون أي روم جواها).
+
+• الفئات اللي فيها رومات ما تمس
+• قبل الحذف تنحفظ نسخة احتياطية تلقائية
+
+هل أنت متأكد؟">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="kind" value="cats_empty">
+        <button class="p-btn danger sm" type="submit"
+                {% if wipe_counts.cats_empty == 0 or not wipe_counts.can_channels %}
+                disabled title="ما فيه فئات فاضية — أو البوت بدون صلاحية Manage Channels"
+                {% endif %}>🗂️ حذف الفئات الفاضية ({{ wipe_counts.cats_empty }})</button>
+      </form>
+
+      <form method="post" action="/guild/{{ guild.id }}/wipe-selective" class="wipe-form"
+            data-confirm="⚠️ راح تنحذف نهائياً {{ wipe_counts.roles }} رتبة من السيرفر.
+
+⛔ ما ينحذف: رتبة @everyone ورتب البوتات (المحمية) ورتبة البوت والرتب اللي فوقها
+• الحذف يبدأ من الرتب الأقل حتى اللي فوقها
+• قبل الحذف تنحفظ نسخة احتياطية تلقائية
+
+هل أنت متأكد؟">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="kind" value="roles">
+        <button class="p-btn danger sm" type="submit"
+                {% if wipe_counts.roles == 0 or not wipe_counts.can_roles %}
+                disabled title="ما فيه رتب قابلة للحذف — أو البوت بدون صلاحية Manage Roles"
+                {% endif %}>🎭 حذف الرتب ({{ wipe_counts.roles }})</button>
+      </form>
+    </div>
+    <div class="p-row-hint" style="padding-top:10px">
+      💡 نصيحة: إذا تريد تفريغ السيرفر <b>بالكامل</b> بضغطة وحدة (رومات + فئات + رتب مع بعض) استخدم أمر
+      <span class="cmd-chip">/wipe</span> من ديسكورد.
+    </div>
+  </div>
+</div>
+
+<script>
+  /* نافذة تأكيد الحذف الانتقائي — كل نموذج يحتاج تأكيد صريح قبل التنفيذ */
+  (function () {
+    document.querySelectorAll("form.wipe-form").forEach(function (f) {
+      f.addEventListener("submit", function (e) {
+        if (f.dataset.confirmed === "1") { return; }
+        e.preventDefault();
+        window.askConfirm(f.dataset.confirm || "هل أنت متأكد؟").then(function (ok) {
+          if (!ok) { return; }
+          f.dataset.confirmed = "1";
+          var btn = f.querySelector("button[type=submit]");
+          if (btn) { btn.disabled = true; btn.textContent = "⏳ جاري التنفيذ — لا تطفح الصفحة..."; }
+          f.submit();
+        });
+      });
+    });
+  })();
+</script>
+{% endblock %}

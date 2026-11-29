@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}الأوامر العامة — {{ guild.name }}{% endblock %}
+{% block content %}
+{{ m.page_head("الأوامر العامة", "⌨️", "شغّل أو أوقف أي أمر سلاش في هذا السيرفر — التغيير يُحفظ ويُطبق فوراً على البوت",
+   m.master_toggle(guild.id, "general_commands", settings.enabled == "on"),
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← الأوامر العامة') }}
+
+<div class="p-card" id="cmdToggleRoot" data-guild="{{ guild.id }}" data-csrf="{{ csrf }}">
+  <div class="p-card-head">
+    <div class="p-card-title">📜 أوامر السلاش المتاحة</div>
+    <span class="p-card-hint">الأمر المتوقف يرد على العضو بأنه معطل من إدارة السيرفر</span>
+  </div>
+  <div class="p-card-body">
+    {% for cmd in commands %}
+    <div class="p-row">
+      <div class="p-row-main">
+        <div class="p-row-title"><span class="cmd-chip">/{{ cmd.key }}</span> <b>{{ cmd.label }}</b></div>
+        <div class="p-row-hint">{{ cmd.desc }}</div>
+      </div>
+      <div class="p-row-actions">
+        <label class="switch"><input type="checkbox" data-cmd="{{ cmd.key }}" {% if cmd.on %}checked{% endif %}><span class="slider"></span></label>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="p-card">
+  <div class="p-card-head">
+    <div class="p-card-title">💡 هل تريد أوامر بردود خاصة بك؟</div>
+  </div>
+  <div class="p-card-body">
+    <div class="p-row">
+      <div class="p-row-main">
+        <div class="p-row-title">الأوامر المخصصة</div>
+        <div class="p-row-hint">أنشئ أوامرك الخاصة بالبادئة {{ "!" }} ورد جاهز — إدارة كاملة من صفحة الأوامر المخصصة</div>
+      </div>
+      <div class="p-row-actions">
+        <a class="p-btn primary sm" href="/guild/{{ guild.id }}/module/custom_commands">فتح الأوامر المخصصة ←</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

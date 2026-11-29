@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}الردود التلقائية — {{ guild.name }}{% endblock %}
+{% block content %}
+{{ m.page_head("الردود التلقائية", "🔗", "رد فوري تلقائي عند ظهور نص أو رابط محدد في الرسائل",
+   m.master_toggle(guild.id, "tmp_responder", settings.enabled == "on"),
+   breadcrumb='<a href="/guild/' ~ guild.id ~ '">إعدادات السيرفر</a> ← الردود التلقائية') }}
+
+<form id="mainForm" class="guard" method="post" action="/guild/{{ guild.id }}/module/tmp_responder" data-ajax>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="full_save" value="1">
+  <div class="p-card">
+    <div class="p-card-body">
+      {{ m.row_text("trigger", "النص أو الرابط المحفّز", "أي رسالة تحتوي هذا النص تحصل على رد تلقائي", settings.trigger) }}
+      {{ m.row_textarea("response", "نص الرد التلقائي", "الرد يظهر بعد 3 ثوانٍ على الأقل بين كل ردين لنفس العضو", settings.response, 3) }}
+    </div>
+  </div>
+</form>
+{% endblock %}

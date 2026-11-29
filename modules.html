@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}جميع الأنظمة · {{ guild.name }}{% endblock %}
+{% block content %}
+<div class="content-topline"><span>دليل الأنظمة</span>
+  <span class="online-pill">{% if status.ready %}● البوت متصل{% else %}● البوت غير متصل{% endif %}</span>
+</div>
+<section class="welcome-head">
+  <div>
+    <p class="eyebrow">إعدادات الأنظمة</p>
+    <h1>جميع الأنظمة</h1>
+    <p>اختر النظام لفتح إعداداته. الإعدادات تُحفظ لكل سيرفر بشكل مستقل وتعمل مباشرة مع البوت.</p>
+  </div>
+</section>
+{% for group_name, group_modules in groups %}
+<div class="modules-title"><h2>{{ group_name }}</h2><span>{{ group_modules|length }} نظاماً</span></div>
+<div class="pro-module-grid">
+  {% for m in group_modules %}
+  <a class="pro-module-card" href="/guild/{{ guild.id }}/module/{{ m[0] }}">
+    <div class="module-card-top"><span class="tile-icon">{{ m[2] }}</span><b>{{ m[1] }}</b>
+      {% if m[3]=='active' %}<span class="pill ok">يعمل</span>{% elif m[3]=='external' %}<span class="pill warn">خارجي</span>{% endif %}
+    </div>
+    <p>{{ m[4] }}</p>
+    <span class="visit">فتح الإعدادات　›</span>
+  </a>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

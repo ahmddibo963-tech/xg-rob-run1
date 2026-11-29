@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}خطأ {{ code }} — XG ROB RUN{% endblock %}
+{% block content %}
+<div class="err-wrap">
+  <div>
+    <div class="err-code">{{ code }}</div>
+    <h2 style="font-weight:900;margin-top:6px">حدث خطأ ما</h2>
+    <p class="err-msg">{{ message }}</p>
+    <div class="flex-center" style="justify-content:center">
+      <a class="p-btn primary" href="/dashboard">رجوع للسيرفرات</a>
+      <a class="p-btn ghost" href="/">الصفحة الرئيسية</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
