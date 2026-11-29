@@ -1,0 +1,17 @@
+# ما ينرفع للصورة السحابية — الأسرار والملفات المحلية تظل على جهازك
+__pycache__/
+*.pyc
+.env
+.env.*
+!requirements.txt
+itsahmed_dashboard.db
+xg_errors.log*
+xg_24_7.log
+STARTUP_ERROR.txt
+legacy_bot_source/
+*.bat
+*.vbs
+*.zip
+backups/
+*_backup*.json
+guild_backup*.json

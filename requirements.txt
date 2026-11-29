@@ -1,0 +1,33 @@
+# XG ROB RUN — المتطلبات الأساسية (إجبارية)
+# discord.py 2.7+ فيها إصلاحات صوت رسمية (voice gateway 8) — النسخ الأقدم تجيب صوت صامت
+# أو تشغيل يتوقف — لا تنزل الإصدار لأقدم من 2.7
+discord.py>=2.7,<3.0
+python-dotenv>=1.0,<2.0
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+httpx>=0.27,<1.0
+itsdangerous>=2.2,<3.0
+Jinja2>=3.1.4,<4.0
+python-multipart>=0.0.9,<1.0
+
+# الصوت والموسيقى والقرآن (مطلوبة لنظام /play و /quran)
+# davey إجبارية مع discord.py 2.6+ — بدونها البوت يرفض الدخول للروم الصوتي
+# (RuntimeError: davey library needed in order to use voice)
+PyNaCl>=1.5
+# davey MUST stay below 0.2.0! davey 0.2.0 is incompatible with discord.py 2.6-2.7.1
+# (DAVE E2EE transitions never applied) - the bot shows "speaking" in voice but
+# sends audio frames NOBODY can hear (total silence for everyone).
+# Verified fix from discord.py maintainers (issues #10557 / #10549):
+# NOTE: on Windows, davey 0.1.x ships ready wheels for 64-bit Python 3.10-3.14
+# ONLY. On Python 3.15+ 64-bit there is no wheel yet -> pip tries a Rust build
+# and fails (could not compile 'serde' / maturin failed). Use Python 3.13:
+# https://www.python.org/downloads/release/python-3139/
+davey>=0.1.6,<0.2.0
+yt-dlp
+# imageio-ffmpeg يجيب ffmpeg جاهز حتى لو ما كان مثبت بالويندوز
+imageio-ffmpeg
+
+# Pillow اختيارية (ميزة صور الترحيب فقط) — تُثبّت بشكل منفصل بدون إيقاف البوت:
+#   py -m pip install Pillow
+# ملاحظة: على بايثون 3.15 استخدم أحدث إصدار (Pillow 13.0.0 وأحدث) فيه ملفات جاهزة للويندوز.
+# بدون Pillow يعمل كل شيء عادي — فقط صور الترحيب تتعطل والبقية كاملة.

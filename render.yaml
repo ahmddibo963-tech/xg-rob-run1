@@ -1,0 +1,18 @@
+# XG ROB RUN — تعريف خدمة Render (24/7 مثل البروبوت)
+# مستخدم مع: New + → Blueprint ← اختر المستودع من render.com
+services:
+  - type: web
+    name: xg-rob-run
+    runtime: docker
+    plan: free
+    healthCheckPath: /ping
+    autoDeploy: true
+    envVars:
+      - key: DISCORD_BOT_TOKEN
+        sync: false          # توكن البوت — تنكتب يدوياً بلوحة Render بعد الإنشاء
+      - key: DISCORD_CLIENT_SECRET
+        sync: false          # Client Secret — لتسجيل الدخول بلوحة التحكم بالمتصفح
+      - key: DASHBOARD_REDIRECT_URI
+        sync: false          # https://<اسم-الخدمة>.onrender.com/callback
+      - key: SESSION_SECRET
+        generateValue: true
